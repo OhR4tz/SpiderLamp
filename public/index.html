@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111825">
+  <title>SpiderLamp — Control</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><div><strong>SPIDERLAMP</strong><small>WIKIPEDIA IN LIGHT</small></div></div>
+      <div id="feed-status" class="status-pill muted" role="status"><span class="status-dot"></span>Connecting</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div><p class="eyebrow">TWO LAMPS · ONE LIVING ENCYCLOPEDIA</p><h1>Watch knowledge<br><em>come alive.</em></h1><p class="intro">Every article edit is a pulse of light. See people and bots shaping Wikipedia in real time, then choose how your lamps glow.</p></div>
+        <div class="hero-aside"><span class="live-line"></span><span>LOCAL CONTROL<br><small>OPENED FROM YOUR LAMP</small></span></div>
+      </section>
+
+      <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title">
+        <div><p class="eyebrow">OPERATOR ACCESS</p><h2 id="auth-title">Unlock controls</h2><p>Enter the operator token set in the lamp firmware. Live activity is visible without it. The token stays in this browser tab session.</p></div>
+        <form id="auth-form" class="auth-form"><label for="token">Operator token</label><div class="input-row"><input id="token" type="password" autocomplete="off" required placeholder="Paste token"><button class="button primary" type="submit">Unlock</button></div><p id="auth-error" class="form-error" role="alert"></p></form>
+      </section>
+
+      <div id="dashboard">
+        <div class="section-heading"><div><p class="eyebrow">LIVE ACTIVITY</p><h2>Two sides of the story</h2></div><span id="window-label" class="fineprint">Edits in the last 5 seconds</span></div>
+        <div id="test-banner" class="test-banner" hidden role="status">TEST COUNTS ACTIVE · These numbers are simulated and replace the live feed. The test ends automatically.</div>
+        <div class="lamp-grid">
+          <article class="lamp-card human" aria-labelledby="human-title"><div class="card-top"><span class="lamp-number">01 / PEOPLE</span><span class="card-signal" aria-hidden="true">● EDITS</span></div><div class="lamp-stage"><div id="human-glow" class="glow"></div><div class="lamp-illustration"><div class="lamp-cap"></div><div class="lamp-body"></div><div class="lamp-foot"></div></div></div><div class="card-bottom"><div><h3 id="human-title">Human edits</h3><p>Edits not flagged as bot.</p></div><div class="count"><strong id="human-count">—</strong><span>EDIT PULSES</span></div></div><div class="latest"><span>LATEST ARTICLE</span><a id="human-latest" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></div></article>
+          <article class="lamp-card bot" aria-labelledby="bot-title"><div class="card-top"><span class="lamp-number">02 / BOTS</span><span class="card-signal" aria-hidden="true">● EDITS</span></div><div class="lamp-stage"><div id="bot-glow" class="glow"></div><div class="lamp-illustration"><div class="lamp-cap"></div><div class="lamp-body"></div><div class="lamp-foot"></div></div></div><div class="card-bottom"><div><h3 id="bot-title">Bot edits</h3><p>Quiet work by automated helpers.</p></div><div class="count"><strong id="bot-count">—</strong><span>EDIT PULSES</span></div></div><div class="latest"><span>LATEST ARTICLE</span><a id="bot-latest" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></div></article>
+        </div>
+
+        <div class="lower-grid">
+          <section class="panel controls" aria-labelledby="controls-title"><div class="panel-head"><div><p class="eyebrow">LIGHT CONTROL</p><h2 id="controls-title">Set the mood</h2></div><span id="command-status" class="mini-pill">Checking lamp</span></div><p class="panel-intro">Both lamps use these colors. In Wikipedia mode, the human lamp uses color A and the bot lamp uses color B.</p><form id="command-form"><fieldset class="mode-grid"><legend>Mode</legend><label class="mode-option"><input type="radio" name="mode" value="wikipedia" checked><span><strong>Live Wikipedia</strong><small>Edits drive the lights</small></span></label><label class="mode-option"><input type="radio" name="mode" value="solid"><span><strong>Solid</strong><small>Steady color</small></span></label><label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>Slow fade</strong><small>Gentle color cycle</small></span></label></fieldset><div class="setting-grid"><label class="color-setting" for="color-a"><span>Color A <small>People</small></span><input id="color-a" type="color" value="#ff9a24"></label><label class="color-setting" for="color-b"><span>Color B <small>Bots</small></span><input id="color-b" type="color" value="#9b59ff"></label></div><label class="slider-label" for="brightness"><span>Brightness</span><output id="brightness-value">12%</output></label><input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>SOFT</span><span>BRIGHT</span></div><div class="action-row"><button class="button primary" type="submit">Send to lamps</button><button id="identify" class="button secondary" type="button">Identify lamps</button></div><p id="command-message" class="form-message" role="status"></p></form></section>
+          <aside class="panel connection" aria-labelledby="connection-title"><div class="panel-head"><div><p class="eyebrow">SYSTEM STATUS</p><h2 id="connection-title">Connection</h2></div><span class="orbit" aria-hidden="true">◎</span></div><div class="status-list"><div><span>Wikimedia stream</span><strong id="stream-detail">Checking…</strong></div><div><span>Last feed signal</span><strong id="feed-time">—</strong></div><div><span>Controller</span><strong id="device-detail">This lamp · local Wi-Fi</strong></div><div><span>Current mode</span><strong id="requested-mode">—</strong></div><div><span>Command revision</span><strong id="applied-mode">—</strong></div></div><div class="test-tools"><p class="eyebrow">CHECK YOUR LAMPS</p><h3>Test the count response</h3><p>Replace live counts for 20 seconds to verify each lamp. The test ends automatically.</p><div class="test-buttons"><button id="test-human" class="button outline" type="button">Pulse people</button><button id="test-bot" class="button outline" type="button">Pulse bots</button></div></div><button id="disconnect" class="text-button" type="button">Lock controls</button></aside>
+        </div>
+      </div>
+    </main>
+    <footer><span>SPIDERLAMP · AN AMBIENT WINDOW INTO WIKIPEDIA</span><span>Local page served by your lamp. Available on the same Wi-Fi network.</span></footer>
+  </div>
+</body>
+</html>

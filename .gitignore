@@ -1,0 +1,31 @@
+# Local credentials and certificates containing private keys
+.env
+.env.*
+!.env.example
+secrets.h
+secrets.local.h
+*.key
+*.p12
+*.pfx
+
+# Runtime state and dependencies
+node_modules/
+data/
+*.log
+coverage/
+.pio/
+build/
+.build/
+dist/
+# Firmware binaries contain the local Wi-Fi credentials.
+*.bin
+*.elf
+*.map
+*.hex
+*.uf2
+
+# Local editor and OS state
+.vscode/
+.DS_Store
+Thumbs.db
+*.zip

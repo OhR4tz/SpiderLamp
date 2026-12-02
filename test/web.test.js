@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+
+test('generated firmware page has inline assets and runs script after its DOM', async () => {
+  const header = await readFile(new URL('../firmware/SpiderLamp/web_assets.h', import.meta.url), 'utf8');
+  assert.match(header, /WEB_HTML\[\] PROGMEM/);
+  assert.match(header, /<style>/);
+  assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
+  assert.ok(header.indexOf('id="disconnect"') < header.indexOf("$('disconnect').addEventListener"));
+  assert.ok(header.indexOf("$('disconnect').addEventListener") < header.indexOf('</body>'));
+});
+
+test('local dashboard reads public state and authenticates writes without leaking token into URL', async () => {
+  const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const elements = new Map();
+  const calls = [];
+  const stored = new Map();
+  const radio = { value: 'wikipedia', checked: false };
+  let intervalFn;
+  let commandNumber = 0;
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {
+      value: '', textContent: '', hidden: false, className: '', href: '',
+      lastChild: { textContent: '' },
+      style: { setProperty() {} },
+      listeners: {},
+      addEventListener(name, fn) { this.listeners[name] = fn; },
+      removeAttribute(name) { if (name === 'href') this.href = ''; },
+      scrollIntoView() {},
+    });
+    return elements.get(id);
+  }
+  const state = {
+    serverTimeMs: 1_000_000, feed: { connected: false, stale: true, lastEventAtMs: null },
+    activity: { human: 2, bot: 1 }, latest: { human: { title: '日本語'.repeat(14), url: '', timestampMs: 999_000 }, bot: null },
+    command: { id: 'abcdefab-1234-1234-1234-123456789abc', mode: 'wikipedia', colorA: '#FF9A24', colorB: '#9B59FF', brightness: 0.12 },
+    testing: { active: false },
+  };
+  const context = {
+    document: { getElementById: element, querySelector: () => radio },
+    sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) },
+    setInterval(fn) { intervalFn = fn; },
+    fetch: async (path, options) => {
+      calls.push({ path, options });
+      return { ok: true, json: async () => path === '/api/state' ? state : path === '/api/command' ? { command: { id: `web-${++commandNumber}`, mode: 'wikipedia' } } : { ok: true } };
+    },
+  };
+  runInNewContext(source, context);
+  await new Promise(setImmediate);
+  assert.equal(calls[0].path, '/api/state');
+  assert.equal(calls[0].options.headers['X-Operator-Token'], undefined);
+  assert.equal(element('human-count').textContent, 2);
+  assert.equal(element('feed-status').lastChild.textContent, 'Feed disconnected');
+  assert.equal(element('human-latest').textContent, '日本語'.repeat(14));
+  assert.equal(element('human-latest').href, '');
+
+  element('token').value = 'test-operator-token';
+  element('auth-form').listeners.submit({ preventDefault() {} });
+  element('color-a').value = '#ff9a24';
+  element('color-b').value = '#9b59ff';
+  element('brightness').value = '12';
+  element('command-form').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  const command = calls.find(call => call.path === '/api/command');
+  assert.ok(command);
+  assert.equal(command.options.headers['X-Operator-Token'], 'test-operator-token');
+  assert.equal(JSON.parse(command.options.body).mode, 'wikipedia');
+  assert.ok(calls.every(call => !call.path.includes('test-operator-token')));
+  assert.equal(element('command-status').textContent, 'Sent · awaiting lamp');
+  assert.equal(element('command-message').textContent, 'Sent. Waiting for the lamp to apply it.');
+
+  state.command.id = 'web-1';
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('command-status').textContent, 'Applied by lamp');
+  assert.equal(element('command-message').textContent, 'Applied by lamp.');
+
+  // An explicit repeat of the same mode still receives its own revision.
+  element('command-form').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(element('command-status').textContent, 'Sent · awaiting lamp');
+  state.command.id = 'button-2';
+  state.command.mode = 'solid';
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('command-status').textContent, 'Lamp mode changed');
+  assert.equal(element('requested-mode').textContent, 'Solid');
+
+  element('test-bot').listeners.click();
+  await new Promise(setImmediate);
+  const testCall = calls.find(call => call.path === '/api/test/counts');
+  assert.deepEqual(JSON.parse(testCall.options.body), { human: 0, bot: 20 });
+});

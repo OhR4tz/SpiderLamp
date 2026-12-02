@@ -1,0 +1,11 @@
+{
+  "name": "spiderlamp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test --test-isolation=none",
+    "embed:web": "node tools/embed-web.mjs"
+  }
+}
