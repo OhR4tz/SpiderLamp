@@ -1,18 +1,20 @@
 # SpiderLamp
 
-SpiderLamp drives two lamps from an Adafruit Feather ESP32 V2. Each lamp has two 68-pixel strips sharing one data signal, so its two sides display the same 68 logical pixels. The Feather connects directly to Wi‑Fi, reads Wikimedia’s recent-change SSE stream over verified TLS, and serves the dashboard locally. There is no required server, backend, cloud host, or Node runtime on the lamp or on the operator’s computer.
+SpiderLamp drives two lamps from an Adafruit Feather ESP32 V2. Each lamp has two daisy-chained 68-pixel strips: 136 physical pixels displaying 68 mirrored positions. The Feather connects directly to Wi‑Fi, reads Wikimedia’s recent-change SSE stream over verified TLS, and serves its controls locally. There is no required server, cloud host, or Node runtime on the lamp or on the operator’s computer.
 
 ## Hardware and behavior
 
 - Strip A uses GPIO 27 and amber; strip B uses GPIO 33 and violet. Strip B is rendered in the opposite direction. GPIO 32 is an active-low `INPUT_PULLUP` button.
 - In Wikipedia mode, namespace-0 edits from real `*.wikipedia.org` hosts are counted in independent five-second windows. `bot: true` is the bot channel; false or missing is the human channel. This is an edit classification, not proof of human identity.
-- Every boot starts in Wikipedia mode. A short button tap cycles Wikipedia → Color Stack → Neon Elevator → Liquid Aurora → Center Bloom → Wikipedia. Counts cannot override a local selection; only a new website command can.
+- Every boot starts in Wikipedia mode. A short button tap cycles Wikipedia → Stack → Ratchet → Aurora → Acid Scan → Wikipedia. Counts cannot override a local selection; only a new website command can.
 - Hold the button for 0.6 seconds to adjust lamp brightness. It moves smoothly between 1% and 25%, reversing at the limits (about four seconds end to end). Release to keep and save that level; holding never cycles the effect. The onboard NeoPixel stays at its own fixed dim brightness. The website displays the current lamp level.
-- Counts drive moving comets (up to 12 per output); brightness is intentionally limited to 12% by default and 25% maximum. The four standalone effects work without Wi-Fi: colorful blocks stack and dissolve, neon bands move in opposite directions, soft aurora clouds drift with a delay between lamps, and colored blooms expand from the center.
+- Counts drive moving comets with eased speed, soft entrances and long tails. The last valid activity snapshot is retained during concurrent updates to avoid one-frame fades. Brightness is intentionally limited to 12% by default and 25% maximum.
+- The standalone patterns work without Wi-Fi. Stack builds blocks on the beat and drains them in a cascade. Ratchet runs interlocking sixteenth-note chases; Acid Scan uses narrow beams with pale cores and colored trails. Both use a free-running 132 BPM internal clock, not audio or beat detection. Aurora remains a slow flowing alternative.
 - The onboard NeoPixel stays lit and cycles through a rainbow every 16 seconds at about 6% brightness, independently of connectivity, lamp brightness, and the selected effect. Its power-enable pin is asserted at startup.
 - The dashboard shows the latest title and link for each class. Events are deduplicated, oversized events (over 6 KiB) are discarded, and displayed titles are bounded. A feed outage leaves the lamp fading out while local controls remain available.
+- The local page also shows the EventStreams endpoint, current connection stage, last HTTP response, last signal age, reconnects, received/qualifying event totals, parse errors, Wi-Fi network/signal, controller IP, clock synchronization, and last stream error. Controller poll failures clear the displayed live values rather than leaving them looking connected.
 - The website also retains `solid`, `fade` (30-second color crossfade), and `identify` (red/blue identification animation). Pressing the button from one of these modes returns to Wikipedia. User colors apply to Wikipedia, Solid, and Fade; DJ effects cycle their own palettes.
-- Adjust `kLedCount` in `firmware/SpiderLamp/hardware_config.h` if the strip length changes. This is the count per side, not the sum of the parallel strips. The onboard indicator brightness and cycle period are configured there too.
+- Adjust `kLedCount` in `firmware/SpiderLamp/hardware_config.h` if the strip length changes; the physical frame is twice that value. `kReverseSecondStrip` defaults to true for a U-shaped installation; set it false if the second strip's pixel order runs in the same physical direction as the first. Tempo and the onboard indicator are configured there too. The legacy API mode IDs `elevator` and `bloom` now select Ratchet and Acid Scan.
 
 ## Firmware setup and upload
 
@@ -26,6 +28,16 @@ The site is intended for the local LAN. Do not expose it through port forwarding
 
 ## Wiring and power
 
+Each lamp uses this data path:
+
+```text
+Feather GPIO 27 (A) or GPIO 33 (B) -> first strip DIN
+first strip DOUT -> second strip DIN
+second strip DOUT -> disconnected
+```
+
+Both strips' +5V and ground remain connected directly to the common supply. Factory wires at opposite ends of a strip are not interchangeable: one end is DIN and the other is DOUT. Never tie DOUT into the controller's shared input wire. A half connected through DOUT cannot be fixed by changing the pixel count in software. Disconnect wall power and USB before soldering.
+
 Use the existing Mean Well LRS-100-5 supply for both lamps, with a common ground; each lamp is fed directly from the supply. The supply also feeds the Feather USB pin through a 1N5817 diode with its stripe toward the Feather. For USB programming, disconnect the LRS wall input before connecting USB-C; disconnect USB before restoring wall power. This diode arrangement is not a guarantee of power isolation. A direct 3.3 V data line over a long run may flicker; Adafruit recommends a 74AHCT125 level shifter, a 300–500 Ω resistor near each strip’s data input, and a 500–1000 µF capacitor if those protections are absent.
 
 ## Local development checks
@@ -36,6 +48,6 @@ Node is only needed for optional dashboard checks or regenerating the embedded p
 npm test
 ```
 
-The tests exercise the generated inline page, effect commands, and same-revision local mode changes. They do not replace a hardware test or verify the physical power/data wiring. LED tests and home Wi‑Fi setup remain deferred until explicitly requested.
+The tests exercise real page element IDs, effect commands, same-revision local mode changes, live brightness, connection diagnostics, stale-feed status, and controller disconnects. Desktop and phone layout checks use a temporary local preview with sample data, not the lamp. Hardware verification is separate: smoother animation cannot repair wrong-end wiring or electrical signal glitches.
 
 Further manual checks are in [docs/testing.md](docs/testing.md). Wikimedia’s stream protocol is documented in the [EventStreams HTTP Service documentation](https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service); Wi‑Fi onboarding details are in [Berkeley’s service article](https://berkeley.service-now.com/kb_view.do?sysparm_article=KB0014403), and NeoPixel electrical guidance is in [Adafruit’s guide](https://learn.adafruit.com/adafruit-neopixel-uberguide/best-practices).

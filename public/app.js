@@ -11,9 +11,9 @@ let lastConfirmedCommand = null;
 const modeNames = {
   wikipedia: 'Live Wikipedia',
   stack: 'Color Stack',
-  elevator: 'Neon Elevator',
+  elevator: 'Ratchet',
   aurora: 'Liquid Aurora',
-  bloom: 'Center Bloom',
+  bloom: 'Acid Scan',
   solid: 'Solid',
   fade: 'Slow fade',
   identify: 'Identify',
@@ -23,7 +23,7 @@ async function api(path, options = {}) {
   const headers = options.method === 'POST'
     ? { 'Content-Type': 'application/json', 'X-Operator-Token': token }
     : {};
-  const response = await fetch(path, { ...options, headers, cache: 'no-store' });
+  const response = await fetch(path, { ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(5000) });
   let result = {};
   try { result = await response.json(); } catch { /* Show HTTP status below. */ }
   if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Invalid operator token.' : result.error || `HTTP ${response.status}`);
@@ -74,7 +74,23 @@ function render(data) {
   status.lastChild.textContent = feedText;
   $('test-banner').hidden = !isTest;
   $('stream-detail').textContent = data.feed.connected ? (data.feed.stale ? 'Connected, no recent signal' : 'Connected') : 'Disconnected';
-  $('feed-time').textContent = relativeTime(data.feed.lastEventAtMs, data.serverTimeMs);
+  $('feed-time').textContent = typeof data.feed.lastSignalAgeMs === 'number'
+    ? (data.feed.lastSignalAgeMs < 2000 ? 'Just now' : `${Math.floor(data.feed.lastSignalAgeMs / 1000)}s ago`)
+    : relativeTime(data.feed.lastEventAtMs, data.serverTimeMs);
+  $('api-url').textContent = data.feed.endpoint || 'https://stream.wikimedia.org/v2/stream/recentchange';
+  $('api-state').textContent = data.feed.status ? data.feed.status.replaceAll('-', ' ') : data.feed.connected ? 'Live' : 'Disconnected';
+  $('http-status').textContent = data.feed.httpStatus || '—';
+  $('reconnect-count').textContent = data.feed.reconnects ?? '—';
+  $('events-seen').textContent = data.feed.eventsReceived ?? '—';
+  $('qualified-count').textContent = data.feed.qualifyingEvents ?? '—';
+  $('parse-errors').textContent = data.feed.parseErrors ?? '—';
+  $('last-error').textContent = data.feed.lastError || 'None reported';
+  const device = data.device || {};
+  $('wifi-name').textContent = device.wifiConnected ? device.network || 'Connected' : 'Disconnected';
+  $('wifi-signal').textContent = device.wifiConnected && typeof device.rssi === 'number' ? `${device.rssi} dBm` : '—';
+  $('device-ip').textContent = device.ip || '—';
+  $('clock-state').textContent = device.clockSynchronized ? 'Synchronized / TLS ready' : 'Waiting for network time';
+  $('device-uptime').textContent = typeof device.uptimeMs === 'number' ? `${Math.floor(device.uptimeMs / 3600000)}h ${Math.floor(device.uptimeMs / 60000) % 60}m` : '—';
   $('window-label').textContent = isTest ? 'Simulated counts · ends automatically' : 'Edits in the last 5 seconds';
   for (const kind of ['human', 'bot']) {
     const count = data.activity[kind];
@@ -124,6 +140,10 @@ async function poll() {
     $('feed-time').textContent = '—';
     $('command-status').textContent = 'Lamp unavailable';
     $('command-status').className = 'mini-pill';
+    $('api-state').textContent = 'Controller offline';
+    $('http-status').textContent = '—';
+    $('last-error').textContent = 'Cannot reach the controller. Check local Wi-Fi.';
+    for (const id of ['wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
     for (const kind of ['human', 'bot']) {
       $(`${kind}-count`).textContent = '—';
       $(`${kind}-glow`).style.setProperty('--intensity', '0.08');

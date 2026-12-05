@@ -17,13 +17,17 @@ test('generated firmware page has inline assets and runs script after its DOM', 
 
 test('local dashboard reads public state and authenticates writes without leaking token into URL', async () => {
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
   const elements = new Map();
   const calls = [];
   const stored = new Map();
   const radio = { value: 'wikipedia', checked: false };
   let intervalFn;
   let commandNumber = 0;
+  let unreachable = false;
   function element(id) {
+    assert.ok(ids.has(id), `Dashboard code references missing HTML element ${id}`);
     if (!elements.has(id)) elements.set(id, {
       value: '', textContent: '', hidden: false, className: '', href: '',
       lastChild: { textContent: '' },
@@ -36,16 +40,23 @@ test('local dashboard reads public state and authenticates writes without leakin
     return elements.get(id);
   }
   const state = {
-    serverTimeMs: 1_000_000, feed: { connected: false, stale: true, lastEventAtMs: null },
+    serverTimeMs: 1_000_000, feed: { connected: false, stale: true, lastEventAtMs: null,
+      endpoint: 'https://stream.wikimedia.org/v2/stream/recentchange', status: 'reconnecting',
+      httpStatus: 503, reconnects: 2, eventsReceived: 1030, qualifyingEvents: 71,
+      parseErrors: 0, lastSignalAgeMs: null, lastError: 'Stream HTTP response rejected' },
     activity: { human: 2, bot: 1 }, latest: { human: { title: '日本語'.repeat(14), url: '', timestampMs: 999_000 }, bot: null },
     command: { id: 'abcdefab-1234-1234-1234-123456789abc', mode: 'wikipedia', colorA: '#FF9A24', colorB: '#9B59FF', brightness: 0.12 },
     testing: { active: false },
+    device: { wifiConnected: true, network: 'test-network', ip: '192.0.2.10',
+      rssi: -48, clockSynchronized: true, uptimeMs: 120000 },
   };
   const context = {
     document: { getElementById: element, querySelector: () => radio },
     sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) },
     setInterval(fn) { intervalFn = fn; },
+    AbortSignal,
     fetch: async (path, options) => {
+      if (unreachable) throw new Error('Connection lost');
       calls.push({ path, options });
       return { ok: true, json: async () => path === '/api/state' ? state : path === '/api/command' ? { command: { id: `web-${++commandNumber}`, mode: JSON.parse(options.body).mode } } : { ok: true } };
     },
@@ -58,6 +69,20 @@ test('local dashboard reads public state and authenticates writes without leakin
   assert.equal(element('feed-status').lastChild.textContent, 'Feed disconnected');
   assert.equal(element('human-latest').textContent, '日本語'.repeat(14));
   assert.equal(element('human-latest').href, '');
+  assert.equal(element('http-status').textContent, 503);
+  assert.equal(element('wifi-name').textContent, 'test-network');
+  assert.equal(element('events-seen').textContent, 1030);
+  assert.equal(element('last-error').textContent, 'Stream HTTP response rejected');
+  state.feed.connected = true;
+  state.feed.stale = false;
+  state.feed.status = 'live';
+  state.feed.httpStatus = 200;
+  state.feed.lastSignalAgeMs = 400;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('feed-status').lastChild.textContent, 'Stream connected');
+  assert.equal(element('http-status').textContent, 200);
+  assert.equal(element('feed-time').textContent, 'Just now');
 
   element('token').value = 'test-operator-token';
   element('auth-form').listeners.submit({ preventDefault() {} });
@@ -101,8 +126,8 @@ test('local dashboard reads public state and authenticates writes without leakin
   assert.equal(element('requested-mode').textContent, 'Solid');
 
   for (const [mode, label] of [
-    ['stack', 'Color Stack'], ['elevator', 'Neon Elevator'],
-    ['aurora', 'Liquid Aurora'], ['bloom', 'Center Bloom'], ['wikipedia', 'Live Wikipedia'],
+    ['stack', 'Color Stack'], ['elevator', 'Ratchet'],
+    ['aurora', 'Liquid Aurora'], ['bloom', 'Acid Scan'], ['wikipedia', 'Live Wikipedia'],
   ]) {
     radio.value = mode;
     element('command-form').listeners.submit({ preventDefault() {} });
@@ -155,4 +180,22 @@ test('local dashboard reads public state and authenticates writes without leakin
   await new Promise(setImmediate);
   const testCall = calls.find(call => call.path === '/api/test/counts');
   assert.deepEqual(JSON.parse(testCall.options.body), { human: 0, bot: 20 });
+
+  // A connected socket with stale stream data must not look healthy.
+  state.feed.stale = true;
+  state.feed.status = 'stale';
+  state.feed.lastSignalAgeMs = 47000;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('feed-status').lastChild.textContent, 'Feed quiet / stale');
+  assert.equal(element('feed-time').textContent, '47s ago');
+
+  // A failed controller poll must clear previous live data and diagnostics.
+  unreachable = true;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('api-state').textContent, 'Controller offline');
+  assert.equal(element('http-status').textContent, '—');
+  assert.equal(element('human-count').textContent, '—');
+  assert.equal(element('wifi-name').textContent, '—');
 });

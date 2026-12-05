@@ -45,6 +45,17 @@ struct Channel {
 struct PollData {
   bool valid = false;
   bool feedLive = false;
+  bool streamConnected = false;
+  bool wifiConnected = false;
+  bool clockSynchronized = false;
+  int httpStatus = 0;
+  uint32_t connectionAttempts = 0;
+  uint32_t eventsReceived = 0;
+  uint32_t qualifyingEvents = 0;
+  uint32_t parseErrors = 0;
+  uint32_t lastByteAt = 0;
+  char status[24] = "starting";
+  char lastError[80] = {};
   uint32_t receivedAt = 0;
   uint64_t lastEventAt = 0;
   uint16_t human = 0;
@@ -59,8 +70,8 @@ struct PollData {
   float brightness = 0.12f;
 };
 
-Adafruit_NeoPixel stripA(kLedCount, kPinA, NEO_GRB + NEO_KHZ800);
-Adafruit_NeoPixel stripB(kLedCount, kPinB, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel stripA(kPhysicalPixelCount, kPinA, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel stripB(kPhysicalPixelCount, kPinB, NEO_GRB + NEO_KHZ800);
 Adafruit_NeoPixel onboardPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 SemaphoreHandle_t mailboxMutex;
 SemaphoreHandle_t selectionMutex;
@@ -253,7 +264,11 @@ void fillSolid(Adafruit_NeoPixel &strip, Color color, float level) {
 
 void updateOnboardPixel(uint32_t now) {
   const uint16_t hue = uint32_t(now % kOnboardCycleMs) * 65536UL / kOnboardCycleMs;
-  onboardPixel.setPixelColor(0, onboardPixel.ColorHSV(hue, 255, kOnboardBrightness));
+  uint32_t color = onboardPixel.ColorHSV(hue, 255, kOnboardBrightness);
+  static uint32_t previous = UINT32_MAX;
+  if (color == previous) return;
+  previous = color;
+  onboardPixel.setPixelColor(0, color);
   onboardPixel.show();
 }
 
@@ -286,17 +301,19 @@ void updateChannel(Channel &channel, Adafruit_NeoPixel &strip, Color color,
     float desiredSpeed = 12.0f + 21.0f * channel.activity;
     comet.speed += (desiredSpeed - comet.speed) * (1.0f - expf(-dt / 0.8f));
     comet.head += comet.speed * dt;
-    if (comet.head > kLedCount + 20) comet.active = false;
+    if (comet.head > kLedCount + 48) comet.active = false;
   }
   for (uint16_t i = 0; i < kLedCount; ++i) {
     float level = 0.0f;
     for (Comet &comet : channel.comets) {
       if (!comet.active) continue;
       float behind = comet.head - i;
-      if (behind >= -1.3f && behind <= 20.0f)
-        level += comet.power * (behind < 0 ? expf(behind * 2.5f) : expf(-behind / 5.0f));
+      float attack = constrain((now - comet.born) / 220.0f, 0.0f, 1.0f);
+      attack = attack * attack * (3.0f - 2.0f * attack);
+      if (behind >= -5.0f && behind <= 48.0f)
+        level += comet.power * attack * (behind < 0 ? expf(-behind * behind / 3.2f) : expf(-behind / 7.5f));
     }
-    float perLed = brightness * channel.gain * constrain(level, 0.0f, 1.0f);
+    float perLed = brightness * channel.gain * (1.0f - expf(-level));
     uint16_t physical = reverse ? kLedCount - 1 - i : i;
     strip.setPixelColor(physical, scale8(color.r, perLed), scale8(color.g, perLed), scale8(color.b, perLed));
   }
@@ -319,62 +336,72 @@ void effectPixel(Adafruit_NeoPixel &strip, uint16_t logical, bool reverse,
 
 void renderColorStack(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
                       uint8_t channel) {
-  // Nine broad blocks travel from the top into a bottom-up stack.
-  static const Color palettes[4][4] = {
-    {{255, 39, 94}, {255, 153, 36}, {34, 222, 202}, {121, 89, 255}},
-    {{54, 218, 255}, {233, 65, 255}, {255, 207, 62}, {48, 239, 137}},
-    {{246, 82, 71}, {91, 117, 255}, {255, 69, 180}, {74, 230, 171}},
-    {{140, 93, 255}, {255, 100, 51}, {61, 226, 255}, {232, 240, 74}}
-  };
-  constexpr uint32_t kCycleMs = 12000;
-  constexpr uint32_t kBuildMs = 9000;
-  uint32_t cycle = elapsed / kCycleMs;
-  uint32_t phase = elapsed % kCycleMs;
-  uint8_t settled = phase < kBuildMs ? phase / 1000 : 9;
-  float travel = (phase % 1000) / 1000.0f;
-  float dissolve = phase < kBuildMs ? 1.0f :
-      constrain(1.0f - (phase - kBuildMs) / 3000.0f, 0.0f, 1.0f);
-  const Color *palette = palettes[cycle % 4];
+  // Eight blocks land on the internal beat, then drain in a staggered cascade.
+  static const Color palette[] = {{190, 255, 24}, {34, 206, 255}, {185, 64, 255}, {255, 80, 48}};
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm;
+  uint32_t cycle = ticks / (60000ULL * 12);
+  float beat = (ticks % (60000ULL * 12)) / 60000.0f;
+  uint8_t settled = min(uint8_t(beat), uint8_t(8));
+  float travel = beat - floorf(beat);
+  travel = travel * travel * (3.0f - 2.0f * travel);
   for (uint16_t i = 0; i < kLedCount; ++i) {
-    float position = (i + 0.5f) / float(kLedCount);
-    uint8_t block = uint8_t(position * 9.0f);
-    Color color = palette[(block + channel * 2) % 4];
-    float strength = block < settled ? dissolve : 0.0f;
-    if (phase < kBuildMs) {
-      float target = (settled + 0.5f) / 9.0f;
-      float center = 1.05f + (target - 1.05f) * travel;
-      float edge = (0.063f - fabsf(position - center)) * 50.0f;
-      if (edge > 0.0f) {
-        strength = constrain(edge, 0.0f, 1.0f);
-        color = palette[(settled + channel * 2) % 4];
+    float x = (i + 0.5f) / kLedCount;
+    uint8_t block = min(uint8_t(x * 8), uint8_t(7));
+    Color color = palette[(block + cycle + channel) % 4];
+    float level = block < settled ? 0.72f : 0.015f;
+    if (beat < 8) {
+      float target = (settled + 0.5f) / 8;
+      float head = 1.1f + (target - 1.1f) * travel;
+      float distance = fabsf(x - head);
+      float moving = expf(-powf(distance / 0.055f, 4.0f));
+      if (moving > level) {
+        level = moving;
+        color = palette[(settled + cycle + channel) % 4];
       }
+    } else if (beat >= 9) {
+      float fade = constrain(1.0f - (beat - 9 - (7 - block) * 0.15f) / 1.7f, 0.0f, 1.0f);
+      level *= fade * fade * (3.0f - 2.0f * fade);
     }
-    effectPixel(strip, i, reverse, color, strength * 0.9f);
+    // Narrow seams keep the stack legible through diffusion.
+    float edge = fmodf(x * 8, 1.0f);
+    float seam = constrain(min(edge, 1.0f - edge) * 18.0f + 0.18f, 0.0f, 1.0f);
+    effectPixel(strip, i, reverse, color, level * seam);
   }
 }
 
 void renderNeonElevator(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
                         uint8_t channel) {
-  static const Color palettes[4][2] = {
-    {{255, 33, 160}, {24, 232, 255}},
-    {{255, 184, 33}, {88, 68, 255}},
-    {{48, 246, 142}, {246, 45, 208}},
-    {{253, 77, 65}, {45, 179, 255}}
+  // RATCHET: interlocking sixteenth-note teeth on a 132 BPM clock.
+  // Spatial black gaps and shaped attacks, rather than full-field strobes.
+  static const Color palettes[3][2] = {
+    {{190, 255, 18}, {25, 190, 255}},
+    {{228, 47, 155}, {166, 114, 255}},
+    {{255, 105, 27}, {26, 238, 188}}
   };
-  constexpr uint32_t kPaletteMs = 18000;
-  uint32_t cycle = elapsed / kPaletteMs;
-  uint32_t inCycle = elapsed % kPaletteMs;
-  float change = constrain((inCycle - 15000.0f) / 3000.0f, 0.0f, 1.0f);
-  change = change * change * (3.0f - 2.0f * change);
-  Color first = mixColor(palettes[cycle % 4][0], palettes[(cycle + 1) % 4][0], change);
-  Color second = mixColor(palettes[cycle % 4][1], palettes[(cycle + 1) % 4][1], change);
-  // Sine displacement reverses direction smoothly; channel B moves opposite A.
-  float shift = 0.65f * sinf((elapsed % 36000) * (2.0f * PI / 18000.0f));
-  if (channel) shift = -shift;
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm;
+  uint32_t phrase = ticks / (60000ULL * 16);
+  float beat = (ticks % (60000ULL * 16)) / 60000.0f;
+  float morph = constrain((beat - 12) / 4, 0.0f, 1.0f);
+  morph = morph * morph * (3 - 2 * morph);
+  Color first = mixColor(palettes[phrase % 3][0], palettes[(phrase + 1) % 3][0], morph);
+  Color second = mixColor(palettes[phrase % 3][1], palettes[(phrase + 1) % 3][1], morph);
+  float sixteenth = beat * 4 + channel * 2;
+  uint8_t step = uint8_t(sixteenth) % 16;
+  float fraction = sixteenth - floorf(sixteenth);
+  const uint16_t rhythm = 0xA6D5;
+  float gate = (rhythm & (1u << step)) ? 1.0f : 0.28f;
+  float attack = constrain(fraction / 0.24f, 0.0f, 1.0f);
+  attack = attack * attack * (3 - 2 * attack);
+  float kick = expf(-fmodf(beat + channel * 0.5f, 1.0f) * 6);
+  float drive = beat * 0.75f * (channel ? -1 : 1);
   for (uint16_t i = 0; i < kLedCount; ++i) {
-    float position = (i + 0.5f) / float(kLedCount);
-    float band = 0.5f + 0.5f * sinf(2.0f * PI * (1.55f * position + shift));
-    effectPixel(strip, i, reverse, mixColor(first, second, band), 0.9f);
+    float x = (i + 0.5f) / kLedCount;
+    float tooth = 0.5f + 0.5f * cosf(2 * PI * (x * 5 - drive));
+    tooth = powf(tooth, 5);
+    float counter = 0.5f + 0.5f * cosf(2 * PI * (x * 2 + drive * 0.5f));
+    Color color = mixColor(first, second, counter);
+    float level = 0.025f + tooth * (0.48f + 0.38f * kick) * (0.35f + 0.65f * gate * attack);
+    effectPixel(strip, i, reverse, color, level);
   }
 }
 
@@ -410,25 +437,27 @@ void renderLiquidAurora(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed
 
 void renderCenterBloom(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
                        uint8_t channel) {
-  static const Color pulseColors[5] = {
-    {255, 62, 145}, {48, 211, 255}, {255, 157, 52},
-    {129, 83, 255}, {49, 243, 183}
-  };
-  constexpr uint32_t kPulseMs = 2500;
-  uint32_t pulseIndex = elapsed / kPulseMs;
-  uint8_t slot = pulseIndex % 5;
-  bool active = slot == 4 || (slot % 2) == channel;
-  float progress = (elapsed % kPulseMs) / float(kPulseMs);
-  float radius = progress * 1.18f;
-  float envelope = constrain((1.0f - progress) / 0.25f, 0.0f, 1.0f);
-  envelope = envelope * envelope * (3.0f - 2.0f * envelope);
-  Color color = pulseColors[pulseIndex % 5];
+  // ACID SCAN: opposing narrow beams, pale cores and long colored trails.
+  static const Color colors[] = {{185, 255, 22}, {145, 70, 255}, {34, 222, 255}, {255, 81, 116}};
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm;
+  uint32_t phrase = ticks / (60000ULL * 8);
+  float beat = (ticks % (60000ULL * 8)) / 60000.0f;
+  float cycle = fmodf(beat + channel * 0.5f, 4.0f) / 4;
+  float head = cycle * 1.5f - 0.2f;
+  float fade = constrain((1 - cycle) * 8, 0.0f, 1.0f);
+  float kick = expf(-fmodf(beat + channel * 0.5f, 1.0f) * 5);
+  float morph = constrain((beat - 6) / 2, 0.0f, 1.0f);
+  Color color = mixColor(colors[phrase % 4], colors[(phrase + 1) % 4], morph);
   for (uint16_t i = 0; i < kLedCount; ++i) {
-    float position = fabsf(2.0f * (i + 0.5f) / float(kLedCount) - 1.0f);
-    float distance = position - radius;
-    float wave = distance < 0.0f ? expf(distance / 0.22f) :
-        expf(-distance * distance / 0.020f);
-    effectPixel(strip, i, reverse, color, active ? (0.04f + 0.9f * wave) * envelope : 0.0f);
+    float x = (i + 0.5f) / kLedCount;
+    float radius = fabsf(x * 2 - 1);
+    float behind = head - radius;
+    float trail = behind >= 0 ? expf(-behind / 0.23f) : expf(-behind * behind / 0.0025f);
+    float core = expf(-behind * behind / 0.0007f);
+    float interference = 0.5f + 0.5f * sinf(2 * PI * (x * 7 + beat * (channel ? 1 : -1)));
+    Color beam = mixColor(color, {232, 241, 226}, core * 0.5f);
+    float level = 0.018f + fade * (trail * (0.52f + 0.25f * kick) + core * 0.13f) * (0.7f + interference * 0.3f);
+    effectPixel(strip, i, reverse, beam, level);
   }
 }
 
@@ -479,6 +508,11 @@ void render(uint32_t now, float dt, const PollData &data) {
       stripB.setPixelColor(kLedCount - 1 - position, stripB.Color(0, 0, scale8(255, identifyLevel)));
     }
   }
+  for (uint16_t i = 0; i < kLedCount; ++i) {
+    uint16_t source = kReverseSecondStrip ? kLedCount - 1 - i : i;
+    stripA.setPixelColor(kLedCount + i, stripA.getPixelColor(source));
+    stripB.setPixelColor(kLedCount + i, stripB.getPixelColor(source));
+  }
   stripA.show();
   stripB.show();
 }
@@ -520,7 +554,7 @@ void loop() {
   lastFrame = now;
   updateOnboardPixel(now);
   handleButton(now);
-  PollData data;
+  static PollData data;  // A busy mailbox must not blank one animation frame.
   TestState test;
   if (xSemaphoreTake(mailboxMutex, 0) == pdTRUE) {
     data = mailbox;

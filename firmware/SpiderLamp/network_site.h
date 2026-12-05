@@ -67,13 +67,25 @@ void handleState() {
   SelectionView selection = currentSelection();
   uint32_t now = millis();
   bool testActive = test.active;
-  bool feedLive = state.feedLive && now - state.receivedAt <= 1000;
+  bool freshSnapshot = state.valid && now - state.receivedAt <= 1500;
+  bool feedLive = state.feedLive && freshSnapshot;
   JsonDocument doc;
   doc["schemaVersion"] = 1;
   doc["serverTimeMs"] = wallTimeMs();
   doc["windowMs"] = kWindowMs;
-  doc["feed"]["connected"] = feedLive;
+  doc["feed"]["connected"] = state.streamConnected && freshSnapshot;
   doc["feed"]["stale"] = !feedLive;
+  doc["feed"]["endpoint"] = "https://stream.wikimedia.org/v2/stream/recentchange";
+  doc["feed"]["status"] = freshSnapshot || !state.streamConnected ? state.status : "status-delayed";
+  doc["feed"]["httpStatus"] = state.httpStatus;
+  doc["feed"]["attempts"] = state.connectionAttempts;
+  doc["feed"]["reconnects"] = state.connectionAttempts ? state.connectionAttempts - 1 : 0;
+  doc["feed"]["eventsReceived"] = state.eventsReceived;
+  doc["feed"]["qualifyingEvents"] = state.qualifyingEvents;
+  doc["feed"]["parseErrors"] = state.parseErrors;
+  doc["feed"]["lastError"] = state.lastError;
+  if (state.lastByteAt) doc["feed"]["lastSignalAgeMs"] = now - state.lastByteAt;
+  else doc["feed"]["lastSignalAgeMs"] = nullptr;
   if (state.lastEventAt) doc["feed"]["lastEventAtMs"] = state.lastEventAt;
   else doc["feed"]["lastEventAtMs"] = nullptr;
   doc["activity"]["human"] = testActive ? test.human : state.human;
@@ -96,6 +108,15 @@ void handleState() {
   else doc["testing"]["expiresAtMs"] = nullptr;
   doc["device"]["rssi"] = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;
   doc["device"]["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
+  doc["device"]["wifiConnected"] = WiFi.status() == WL_CONNECTED;
+  doc["device"]["network"] = WiFi.status() == WL_CONNECTED ? WiFi.SSID() : "";
+  doc["device"]["clockSynchronized"] = state.clockSynchronized;
+  doc["device"]["uptimeMs"] = now;
+  doc["device"]["freeHeap"] = ESP.getFreeHeap();
+  doc["device"]["pixelsPerSide"] = kLedCount;
+  doc["device"]["pixelsPerLamp"] = kPhysicalPixelCount;
+  doc["device"]["secondStripReversed"] = kReverseSecondStrip;
+  doc["device"]["effectBpm"] = kEffectBpm;
   sendJson(200, doc);
 }
 
@@ -239,7 +260,11 @@ void buildArticleUrl(const char *host, const char *title, const char *uri, char 
 
 void consumeEvent(const char *json, PollData &state) {
   JsonDocument doc;
-  if (deserializeJson(doc, json, DeserializationOption::NestingLimit(8))) return;
+  if (deserializeJson(doc, json, DeserializationOption::NestingLimit(8))) {
+    ++state.parseErrors;
+    return;
+  }
+  ++state.eventsReceived;
   const char *host = doc["server_name"].as<const char *>();
   const char *domain = doc["meta"]["domain"].as<const char *>();
   JsonVariant ns = doc["namespace"];
@@ -259,6 +284,7 @@ void consumeEvent(const char *json, PollData &state) {
   uint8_t kind = bot.is<bool>() && bot.as<bool>() ? 1 : 0;
   uint32_t now = millis();
   addCount(kind, now - (age > 0 ? uint32_t(age) * 1000 : 0));
+  ++state.qualifyingEvents;
   const char *uri = doc["meta"]["uri"].as<const char *>();
   char *destTitle = kind ? state.botTitle : state.humanTitle;
   char *destUrl = kind ? state.botUrl : state.humanUrl;
@@ -277,7 +303,7 @@ void consumeEvent(const char *json, PollData &state) {
 // The Wikimedia SSE endpoint currently responds to HTTP/1.0 without chunked
 // transfer encoding. Reject an unsupported response instead of parsing chunks
 // as events if that changes.
-bool readSseHeaders(WiFiClientSecure &stream) {
+bool readSseHeaders(WiFiClientSecure &stream, int &httpStatus) {
   char line[512];
   size_t used = 0;
   bool statusOk = false, first = true, sseType = false, chunked = false;
@@ -296,7 +322,11 @@ bool readSseHeaders(WiFiClientSecure &stream) {
       continue;
     }
     line[used] = 0;
-    if (first) { statusOk = !strncmp(line, "HTTP/1.0 200", 12) || !strncmp(line, "HTTP/1.1 200", 12); first = false; }
+    if (first) {
+      sscanf(line, "HTTP/%*s %d", &httpStatus);
+      statusOk = httpStatus == 200;
+      first = false;
+    }
     else if (!used) return statusOk && sseType && !chunked;
     else {
       if (!strncasecmp(line, "Content-Type:", 13) && strstr(line, "text/event-stream")) sseType = true;
@@ -384,6 +414,13 @@ void networkTask(void *) {
     } else if (clockReady()) {
       if (!sseOpen && int32_t(now - nextSseAttempt) >= 0) {
         stream.stop();
+        ++state.connectionAttempts;
+        state.httpStatus = 0;
+        state.wifiConnected = true;
+        state.clockSynchronized = true;
+        state.streamConnected = false;
+        strlcpy(state.status, "connecting", sizeof(state.status));
+        publishFeed(state, false);
         if (stream.connect("stream.wikimedia.org", 443, 3000)) {
           stream.print("GET /v2/stream/recentchange HTTP/1.0\r\n"
                        "Host: stream.wikimedia.org\r\n"
@@ -391,13 +428,14 @@ void networkTask(void *) {
                        "Accept-Encoding: identity\r\n"
                        "User-Agent: SpiderLamp/1.0 (https://github.com/OhR4tz/SpiderLamp)\r\n"
                        "Connection: close\r\n\r\n");
-          sseOpen = readSseHeaders(stream);
+          sseOpen = readSseHeaders(stream, state.httpStatus);
         }
         if (sseOpen) {
           lastByte = millis(); lineUsed = eventUsed = 0; eventOverflow = false;
           Serial.println("Wikimedia stream connected");
         } else {
           stream.stop(); nextSseAttempt = millis() + kReconnectMs;
+          strlcpy(state.lastError, state.httpStatus ? "Stream HTTP response rejected" : "TLS/connection failed or headers timed out", sizeof(state.lastError));
           Serial.println("Wikimedia stream retrying");
         }
       }
@@ -419,6 +457,7 @@ void networkTask(void *) {
               event[eventUsed] = 0;
               consumeEvent(event, state);
             }
+            if (eventOverflow) ++state.parseErrors;
             eventUsed = 0; eventOverflow = false;
           } else if (!eventOverflow && !strncmp(line, "data:", 5)) {
             const char *part = line + 5;
@@ -432,6 +471,7 @@ void networkTask(void *) {
           lineUsed = 0;
         }
         if (!stream.connected() || millis() - lastByte > kStreamIdleMs) {
+          strlcpy(state.lastError, stream.connected() ? "No stream data within timeout" : "Stream closed; reconnecting", sizeof(state.lastError));
           stream.stop(); sseOpen = false; nextSseAttempt = millis() + kReconnectMs;
           Serial.println("Wikimedia stream ended; reconnecting");
         }
@@ -440,6 +480,13 @@ void networkTask(void *) {
     now = millis();
     if (now - lastPublish >= 100) {
       lastPublish = now;
+      state.wifiConnected = wifi;
+      state.clockSynchronized = clockReady();
+      state.streamConnected = wifi && sseOpen;
+      state.lastByteAt = lastByte;
+      const char *status = !wifi ? "wifi-offline" : !state.clockSynchronized ? "waiting-for-time" :
+          sseOpen ? (now - lastByte < kStreamIdleMs ? "live" : "stale") : "reconnecting";
+      strlcpy(state.status, status, sizeof(state.status));
       publishFeed(state, wifi && sseOpen && now - lastByte < kStreamIdleMs);
     }
     if (now - lastLog >= 10000) {
