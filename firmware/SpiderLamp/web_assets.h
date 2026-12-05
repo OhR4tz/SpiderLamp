@@ -12,6 +12,8 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
   <style>
 :root{color-scheme:dark;--bg:#111825;--surface:#1a2432;--line:#344051;--text:#f7f4ef;--muted:#a9b3bf;--amber:#ff9a24;--violet:#9b59ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#24334a 0,transparent 38%),var(--bg);color:var(--text);line-height:1.5}button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{max-width:1440px;margin:auto;padding:0 clamp(20px,4vw,64px)}.topbar{height:96px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:13px;letter-spacing:.14em}.brand-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--amber);border-radius:50%;font-size:29px;color:var(--amber);line-height:1}.brand strong{display:block;font-size:17px;letter-spacing:.16em}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:.27em}.status-pill,.mini-pill{border:1px solid #446950;border-radius:100px;background:#19382f;color:#9ce0b0;padding:7px 13px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}.status-pill.muted,.mini-pill{border-color:var(--line);background:#242f3e;color:#c6ced8}.status-pill.warn{border-color:#94713d;background:#3b3024;color:#ffd18a}.status-pill.error{border-color:#9a5555;background:#3d2b31;color:#ffb2b2}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;box-shadow:0 0 10px currentColor}.hero{display:flex;justify-content:space-between;align-items:end;gap:30px;padding:67px 0 62px}.eyebrow{color:var(--amber);font-size:12px;font-weight:800;letter-spacing:.19em;margin:0 0 10px}.hero h1{font-size:clamp(52px,6.6vw,94px);line-height:.99;letter-spacing:-.065em;font-weight:650;margin:0}.hero h1 em{font-style:normal;color:var(--amber)}.intro{max-width:580px;color:#bac4d0;font-size:18px;line-height:1.65;margin:25px 0 0}.hero-aside{display:flex;align-items:center;gap:13px;flex:none;font-size:12px;font-weight:700;letter-spacing:.12em;padding-bottom:12px;color:#dce3ea}.hero-aside small{color:#94a2b4;font-size:10px}.live-line{width:38px;height:1px;background:var(--amber);box-shadow:0 0 10px var(--amber)}.auth-panel,.panel{background:linear-gradient(145deg,#1d2938,#182330);border:1px solid var(--line);border-radius:18px}.auth-panel{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:38px;margin-bottom:50px}.auth-panel h2,.panel h2,.section-heading h2{font-size:29px;letter-spacing:-.04em;line-height:1.15;margin:0}.auth-panel p:not(.eyebrow){color:var(--muted);margin:12px 0 0}.auth-form{align-self:center}.auth-form label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}.input-row{display:flex;gap:10px}.input-row input{min-width:0;flex:1;background:#111b29;color:var(--text);border:1px solid #4a5869;border-radius:9px;padding:12px}.button{border:0;border-radius:9px;font-weight:750;padding:12px 18px;min-height:46px;transition:transform .18s,filter .18s}.button:hover{transform:translateY(-2px);filter:brightness(1.08)}.button:focus-visible,input:focus-visible,.text-button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}.button.primary{background:var(--amber);color:#1c1b18}.button.secondary{background:#323e4d;color:var(--text)}.button.outline{background:transparent;color:var(--text);border:1px solid #586475}.form-error{min-height:22px;color:#ffb6b6!important;font-size:13px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:22px}.fineprint{color:var(--muted);font-size:13px}.test-banner{background:#45321b;color:#ffddab;border:1px solid #927049;border-radius:9px;padding:11px 14px;margin:0 0 17px;font-size:13px;font-weight:700}.test-banner button{color:inherit;border:0;background:none;text-decoration:underline;font-weight:inherit}.lamp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.lamp-card{--glow:#ff9a24;position:relative;overflow:hidden;background:#1a2533;border:1px solid #465161;border-radius:18px;padding:24px}.lamp-card.bot{--glow:#9b59ff}.lamp-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--glow) 12%,transparent),transparent 64%)}.card-top,.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:15px;position:relative}.lamp-number,.card-signal,.latest span,.count span{font-size:11px;font-weight:800;letter-spacing:.16em;color:#aab6c5}.card-signal{color:var(--glow);font-size:10px}.lamp-stage{height:300px;display:grid;place-items:center;position:relative}.glow{position:absolute;width:220px;height:220px;border-radius:50%;background:var(--glow);filter:blur(55px);opacity:var(--intensity,.12);transition:opacity .5s}.lamp-illustration{width:100px;height:225px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 0 20px color-mix(in srgb,var(--glow) 28%,transparent));position:relative}.lamp-cap{width:65px;height:18px;border-radius:13px 13px 4px 4px;background:linear-gradient(#657286,#2d3948);border:1px solid #778394}.lamp-body{width:89px;height:175px;border-radius:15px 15px 32px 32px;background:linear-gradient(90deg,#566071 0%,color-mix(in srgb,var(--glow) 64%,#e2d9cb) 31%,color-mix(in srgb,var(--glow) 67%,#e7dfd3) 70%,#485467 100%);border:2px solid #758092;opacity:calc(.55 + var(--intensity,.12) * .9);box-shadow:inset 0 0 30px 6px color-mix(in srgb,var(--glow) 45%,transparent),0 0 30px color-mix(in srgb,var(--glow) 23%,transparent);transition:opacity .5s}.lamp-foot{width:100px;height:22px;background:linear-gradient(#5b687c,#273140);border-radius:4px 4px 12px 12px;border:1px solid #718097}.card-bottom{border-top:1px solid #3a4656;padding-top:20px}.card-bottom h3{font-size:23px;letter-spacing:-.03em;margin:0}.card-bottom p{font-size:14px;color:var(--muted);margin:3px 0 0}.count{text-align:right}.count strong{display:block;font-size:42px;line-height:1;color:var(--glow);font-variant-numeric:tabular-nums}.count span{font-size:9px}.latest{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:18px;border-top:1px solid #3a4656;margin-top:20px;padding-top:16px}.latest a{min-width:0;text-align:right;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:#edf0f4;font-size:13px}.latest a:not([href]){color:var(--muted);text-decoration:none}.lower-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:20px;margin-top:22px}.panel{padding:29px}.panel-head{display:flex;align-items:start;justify-content:space-between;gap:10px}.panel-intro{font-size:14px;color:var(--muted);max-width:560px;margin:19px 0 25px}.mode-grid{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mode-grid legend{font-size:13px;font-weight:750;margin-bottom:10px}.mode-option{position:relative}.mode-option input{position:absolute;opacity:0}.mode-option span{display:flex;flex-direction:column;min-height:84px;padding:15px;border:1px solid #4b5867;border-radius:10px;background:#212e3c;cursor:pointer}.mode-option input:checked+span{border-color:var(--amber);background:#3a332e;box-shadow:inset 0 0 0 1px var(--amber)}.mode-option input:focus-visible+span{outline:2px solid white;outline-offset:2px}.mode-option strong{font-size:14px}.mode-option small{color:var(--muted);font-size:12px;margin-top:4px}.setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:23px 0}.color-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#222f3d;border:1px solid #465364;border-radius:9px;padding:12px;font-size:14px;font-weight:700}.color-setting small{display:block;color:var(--muted);font-size:12px;font-weight:400}.color-setting input{border:0;padding:0;width:43px;height:36px;background:transparent;cursor:pointer}.slider-label,.range-ends{display:flex;justify-content:space-between}.slider-label{font-size:14px;font-weight:700}.slider-label output{color:var(--amber)}input[type=range]{width:100%;accent-color:var(--amber);margin:16px 0 4px}.range-ends{font-size:10px;letter-spacing:.12em;color:var(--muted)}.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:27px}.form-message{font-size:13px;color:#b6d8bf;min-height:19px;margin:14px 0 0}.mini-pill{font-size:10px;white-space:nowrap}.mini-pill.applied{color:#9ce0b0;background:#19382f;border-color:#446950}.orbit{font-size:36px;color:var(--violet);line-height:1}.status-list{margin-top:27px}.status-list>div{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #3a4656;font-size:13px}.status-list span{color:var(--muted)}.status-list strong{text-align:right;font-weight:650}.test-tools{margin-top:31px;padding:21px;border-radius:10px;background:#202d3b;border:1px solid #415061}.test-tools h3{font-size:18px;margin:0}.test-tools p:not(.eyebrow){color:var(--muted);font-size:13px;line-height:1.5;margin:9px 0 18px}.test-buttons{display:flex;gap:8px;flex-wrap:wrap}.test-buttons .button{font-size:12px;padding:9px 11px;min-height:38px}.text-button{color:var(--muted);font-size:12px;text-decoration:underline;border:0;background:none;padding:0;margin-top:22px}footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);margin-top:60px;padding:25px 0 40px;color:#8e9aaa;font-size:10px;letter-spacing:.1em}[hidden]{display:none!important}@media(max-width:900px){.hero-aside{display:none}.lower-grid{grid-template-columns:1fr}.hero{padding:55px 0}.lamp-stage{height:245px}.auth-panel{grid-template-columns:1fr}}@media(max-width:620px){.topbar{height:76px}.status-pill{font-size:10px;padding:6px 9px}.brand strong{font-size:14px}.brand small{font-size:8px}.hero{padding:48px 0 44px}.hero h1{font-size:clamp(47px,12vw,68px)}.intro{font-size:16px}.section-heading{align-items:start;flex-direction:column}.lamp-grid{grid-template-columns:1fr}.lamp-stage{height:250px}.panel{padding:22px}.mode-grid{grid-template-columns:1fr}.mode-option span{min-height:0}.auth-panel{padding:23px}.input-row{flex-direction:column}footer{flex-direction:column}.latest{grid-template-columns:1fr;gap:5px}.latest a{text-align:left}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mode-option span{min-height:90px}.mode-option small{font-size:14px}.panel-intro{font-size:16px}.status-list>div{font-size:14px}@media(max-width:620px){.mode-grid{grid-template-columns:1fr}.mode-option span{min-height:0}}
+
   </style>
 
 </head>
@@ -42,8 +44,16 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
         </div>
 
         <div class="lower-grid">
-          <section class="panel controls" aria-labelledby="controls-title"><div class="panel-head"><div><p class="eyebrow">LIGHT CONTROL</p><h2 id="controls-title">Set the mood</h2></div><span id="command-status" class="mini-pill">Checking lamp</span></div><p class="panel-intro">Both lamps use these colors. In Wikipedia mode, the human lamp uses color A and the bot lamp uses color B.</p><form id="command-form"><fieldset class="mode-grid"><legend>Mode</legend><label class="mode-option"><input type="radio" name="mode" value="wikipedia" checked><span><strong>Live Wikipedia</strong><small>Edits drive the lights</small></span></label><label class="mode-option"><input type="radio" name="mode" value="solid"><span><strong>Solid</strong><small>Steady color</small></span></label><label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>Slow fade</strong><small>Gentle color cycle</small></span></label></fieldset><div class="setting-grid"><label class="color-setting" for="color-a"><span>Color A <small>People</small></span><input id="color-a" type="color" value="#ff9a24"></label><label class="color-setting" for="color-b"><span>Color B <small>Bots</small></span><input id="color-b" type="color" value="#9b59ff"></label></div><label class="slider-label" for="brightness"><span>Brightness</span><output id="brightness-value">12%</output></label><input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>SOFT</span><span>BRIGHT</span></div><div class="action-row"><button class="button primary" type="submit">Send to lamps</button><button id="identify" class="button secondary" type="button">Identify lamps</button></div><p id="command-message" class="form-message" role="status"></p></form></section>
-          <aside class="panel connection" aria-labelledby="connection-title"><div class="panel-head"><div><p class="eyebrow">SYSTEM STATUS</p><h2 id="connection-title">Connection</h2></div><span class="orbit" aria-hidden="true">◎</span></div><div class="status-list"><div><span>Wikimedia stream</span><strong id="stream-detail">Checking…</strong></div><div><span>Last feed signal</span><strong id="feed-time">—</strong></div><div><span>Controller</span><strong id="device-detail">This lamp · local Wi-Fi</strong></div><div><span>Current mode</span><strong id="requested-mode">—</strong></div><div><span>Command revision</span><strong id="applied-mode">—</strong></div></div><div class="test-tools"><p class="eyebrow">CHECK YOUR LAMPS</p><h3>Test the count response</h3><p>Replace live counts for 20 seconds to verify each lamp. The test ends automatically.</p><div class="test-buttons"><button id="test-human" class="button outline" type="button">Pulse people</button><button id="test-bot" class="button outline" type="button">Pulse bots</button></div></div><button id="disconnect" class="text-button" type="button">Lock controls</button></aside>
+          <section class="panel controls" aria-labelledby="controls-title"><div class="panel-head"><div><p class="eyebrow">LIGHT CONTROL</p><h2 id="controls-title">Set the mood</h2></div><span id="command-status" class="mini-pill">Checking lamp</span></div><p class="panel-intro">Wikipedia, Solid, and Slow fade use Color A and B. The animated effects cycle through their own colors. Tap the button to change effects; hold to adjust brightness. Both paired sides of each lamp show the same pattern across 68 logical pixels per lamp.</p><form id="command-form"><fieldset class="mode-grid"><legend>Mode</legend>
+  <label class="mode-option"><input type="radio" name="mode" value="wikipedia" checked><span><strong>Live Wikipedia</strong><small>Edits drive the lights</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="stack"><span><strong>Color Stack</strong><small>Builds bands of color</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="elevator"><span><strong>Neon Elevator</strong><small>Color sweeps rise and fall</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="aurora"><span><strong>Liquid Aurora</strong><small>Colors flow and blend</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>Center Bloom</strong><small>Light grows from the center</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="solid"><span><strong>Solid</strong><small>Steady color</small></span></label>
+  <label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>Slow fade</strong><small>Gentle color cycle</small></span></label>
+</fieldset><div class="setting-grid"><label class="color-setting" for="color-a"><span>Color A <small>People</small></span><input id="color-a" type="color" value="#ff9a24"></label><label class="color-setting" for="color-b"><span>Color B <small>Bots</small></span><input id="color-b" type="color" value="#9b59ff"></label></div><label class="slider-label" for="brightness"><span>Brightness</span><output id="brightness-value">12%</output></label><input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>SOFT</span><span>BRIGHT</span></div><div class="action-row"><button class="button primary" type="submit">Send to lamps</button><button id="identify" class="button secondary" type="button">Identify lamps</button></div><p id="command-message" class="form-message" role="status"></p></form></section>
+          <aside class="panel connection" aria-labelledby="connection-title"><div class="panel-head"><div><p class="eyebrow">SYSTEM STATUS</p><h2 id="connection-title">Connection</h2></div><span class="orbit" aria-hidden="true">◎</span></div><div class="status-list"><div><span>Wikimedia stream</span><strong id="stream-detail">Checking…</strong></div><div><span>Last feed signal</span><strong id="feed-time">—</strong></div><div><span>Controller</span><strong id="device-detail">This lamp · local Wi-Fi</strong></div><div><span>Lamp brightness</span><strong id="lamp-brightness">?</strong></div><div><span>Current mode</span><strong id="requested-mode">—</strong></div><div><span>Command revision</span><strong id="applied-mode">—</strong></div></div><div class="test-tools"><p class="eyebrow">CHECK YOUR LAMPS</p><h3>Test the count response</h3><p>Replace live counts for 20 seconds to verify each lamp. The test ends automatically.</p><div class="test-buttons"><button id="test-human" class="button outline" type="button">Pulse people</button><button id="test-bot" class="button outline" type="button">Pulse bots</button></div></div><button id="disconnect" class="text-button" type="button">Lock controls</button></aside>
         </div>
       </div>
     </main>
@@ -55,9 +65,21 @@ const tokenKey = 'spiderlamp.operatorToken';
 let token = sessionStorage.getItem(tokenKey) || '';
 let polling = false;
 let controlsInitialized = false;
+let brightnessDirty = false;
 let pendingCommand = null;
 let lastCommandId = null;
-let lastConfirmedCommandId = null;
+let lastConfirmedCommand = null;
+
+const modeNames = {
+  wikipedia: 'Live Wikipedia',
+  stack: 'Color Stack',
+  elevator: 'Neon Elevator',
+  aurora: 'Liquid Aurora',
+  bloom: 'Center Bloom',
+  solid: 'Solid',
+  fade: 'Slow fade',
+  identify: 'Identify',
+};
 
 async function api(path, options = {}) {
   const headers = options.method === 'POST'
@@ -97,12 +119,15 @@ function render(data) {
   if (!controlsInitialized) {
     $('color-a').value = data.command.colorA;
     $('color-b').value = data.command.colorB;
-    const percent = Math.round(data.command.brightness * 100);
-    $('brightness').value = percent;
-    $('brightness-value').textContent = `${percent}%`;
     const modeInput = document.querySelector(`input[name="mode"][value="${data.command.mode}"]`);
     if (modeInput) modeInput.checked = true;
     controlsInitialized = true;
+  }
+  const currentBrightness = Math.round(data.command.brightness * 100);
+  $('lamp-brightness').textContent = `${currentBrightness}%`;
+  if (!brightnessDirty && (!pendingCommand || data.command.id === pendingCommand.id)) {
+    $('brightness').value = currentBrightness;
+    $('brightness-value').textContent = `${currentBrightness}%`;
   }
   const isTest = !!data.testing?.active;
   const status = $('feed-status');
@@ -119,17 +144,18 @@ function render(data) {
     $(`${kind}-glow`).style.setProperty('--intensity', String(Math.min(0.48, 0.08 + count * 0.035)));
     showLatest(kind, data.latest[kind], isTest);
   }
-  const modeNames = { wikipedia: 'Live Wikipedia', solid: 'Solid', fade: 'Slow fade', identify: 'Identify' };
   $('requested-mode').textContent = modeNames[data.command.mode] || data.command.mode;
   $('applied-mode').textContent = data.command.id ? data.command.id.slice(0, 8) : '—';
   if (pendingCommand && data.command.id === pendingCommand.id && data.command.mode === pendingCommand.mode) {
-    lastConfirmedCommandId = pendingCommand.id;
+    lastConfirmedCommand = { id: pendingCommand.id, mode: pendingCommand.mode };
     pendingCommand = null;
     $('command-message').textContent = 'Applied by lamp.';
     $('command-status').textContent = 'Applied by lamp';
     $('command-status').className = 'mini-pill applied';
-  } else if (pendingCommand && pendingCommand.previousId !== null && data.command.id !== pendingCommand.previousId) {
+  } else if (pendingCommand && (data.command.id === pendingCommand.id ||
+             (pendingCommand.previousId !== null && data.command.id !== pendingCommand.previousId))) {
     pendingCommand = null;
+    lastConfirmedCommand = null;
     $('command-message').textContent = 'Lamp mode changed since your command. Current mode is shown here.';
     $('command-status').textContent = 'Lamp mode changed';
     $('command-status').className = 'mini-pill';
@@ -137,12 +163,14 @@ function render(data) {
     $('command-status').textContent = 'Sent · awaiting lamp';
     $('command-status').className = 'mini-pill';
   } else {
-    if (lastConfirmedCommandId && data.command.id !== lastConfirmedCommandId) {
+    const modeChanged = lastConfirmedCommand &&
+      (data.command.id !== lastConfirmedCommand.id || data.command.mode !== lastConfirmedCommand.mode);
+    if (modeChanged) {
       $('command-message').textContent = 'Lamp mode changed since your command. Current mode is shown here.';
-      lastConfirmedCommandId = null;
+      lastConfirmedCommand = null;
     }
-    $('command-status').textContent = lastConfirmedCommandId ? 'Applied by lamp' : 'Current lamp mode';
-    $('command-status').className = 'mini-pill applied';
+    $('command-status').textContent = modeChanged ? 'Lamp mode changed' : lastConfirmedCommand ? 'Applied by lamp' : 'Current lamp mode';
+    $('command-status').className = modeChanged ? 'mini-pill' : 'mini-pill applied';
   }
   lastCommandId = data.command.id;
 }
@@ -176,7 +204,10 @@ $('auth-form').addEventListener('submit', event => {
   setAccess();
 });
 
-$('brightness').addEventListener('input', () => { $('brightness-value').textContent = `${$('brightness').value}%`; });
+$('brightness').addEventListener('input', () => {
+  brightnessDirty = true;
+  $('brightness-value').textContent = `${$('brightness').value}%`;
+});
 
 async function sendCommand(mode) {
   if (!token) { $('auth-error').textContent = 'Unlock controls to send commands.'; $('auth-panel').scrollIntoView(); return; }
@@ -190,7 +221,8 @@ async function sendCommand(mode) {
     const response = await api('/api/command', { method: 'POST', body: JSON.stringify(command) });
     if (!response.command || typeof response.command.id !== 'string') throw new Error('Lamp did not return a command ID.');
     pendingCommand = { id: response.command.id, mode, previousId: lastCommandId };
-    lastConfirmedCommandId = null;
+    brightnessDirty = false;
+    lastConfirmedCommand = null;
     $('command-message').textContent = 'Sent. Waiting for the lamp to apply it.';
     $('command-status').textContent = 'Sent · awaiting lamp';
     $('command-status').className = 'mini-pill';

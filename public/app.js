@@ -3,9 +3,21 @@ const tokenKey = 'spiderlamp.operatorToken';
 let token = sessionStorage.getItem(tokenKey) || '';
 let polling = false;
 let controlsInitialized = false;
+let brightnessDirty = false;
 let pendingCommand = null;
 let lastCommandId = null;
-let lastConfirmedCommandId = null;
+let lastConfirmedCommand = null;
+
+const modeNames = {
+  wikipedia: 'Live Wikipedia',
+  stack: 'Color Stack',
+  elevator: 'Neon Elevator',
+  aurora: 'Liquid Aurora',
+  bloom: 'Center Bloom',
+  solid: 'Solid',
+  fade: 'Slow fade',
+  identify: 'Identify',
+};
 
 async function api(path, options = {}) {
   const headers = options.method === 'POST'
@@ -45,12 +57,15 @@ function render(data) {
   if (!controlsInitialized) {
     $('color-a').value = data.command.colorA;
     $('color-b').value = data.command.colorB;
-    const percent = Math.round(data.command.brightness * 100);
-    $('brightness').value = percent;
-    $('brightness-value').textContent = `${percent}%`;
     const modeInput = document.querySelector(`input[name="mode"][value="${data.command.mode}"]`);
     if (modeInput) modeInput.checked = true;
     controlsInitialized = true;
+  }
+  const currentBrightness = Math.round(data.command.brightness * 100);
+  $('lamp-brightness').textContent = `${currentBrightness}%`;
+  if (!brightnessDirty && (!pendingCommand || data.command.id === pendingCommand.id)) {
+    $('brightness').value = currentBrightness;
+    $('brightness-value').textContent = `${currentBrightness}%`;
   }
   const isTest = !!data.testing?.active;
   const status = $('feed-status');
@@ -67,17 +82,18 @@ function render(data) {
     $(`${kind}-glow`).style.setProperty('--intensity', String(Math.min(0.48, 0.08 + count * 0.035)));
     showLatest(kind, data.latest[kind], isTest);
   }
-  const modeNames = { wikipedia: 'Live Wikipedia', solid: 'Solid', fade: 'Slow fade', identify: 'Identify' };
   $('requested-mode').textContent = modeNames[data.command.mode] || data.command.mode;
   $('applied-mode').textContent = data.command.id ? data.command.id.slice(0, 8) : '—';
   if (pendingCommand && data.command.id === pendingCommand.id && data.command.mode === pendingCommand.mode) {
-    lastConfirmedCommandId = pendingCommand.id;
+    lastConfirmedCommand = { id: pendingCommand.id, mode: pendingCommand.mode };
     pendingCommand = null;
     $('command-message').textContent = 'Applied by lamp.';
     $('command-status').textContent = 'Applied by lamp';
     $('command-status').className = 'mini-pill applied';
-  } else if (pendingCommand && pendingCommand.previousId !== null && data.command.id !== pendingCommand.previousId) {
+  } else if (pendingCommand && (data.command.id === pendingCommand.id ||
+             (pendingCommand.previousId !== null && data.command.id !== pendingCommand.previousId))) {
     pendingCommand = null;
+    lastConfirmedCommand = null;
     $('command-message').textContent = 'Lamp mode changed since your command. Current mode is shown here.';
     $('command-status').textContent = 'Lamp mode changed';
     $('command-status').className = 'mini-pill';
@@ -85,12 +101,14 @@ function render(data) {
     $('command-status').textContent = 'Sent · awaiting lamp';
     $('command-status').className = 'mini-pill';
   } else {
-    if (lastConfirmedCommandId && data.command.id !== lastConfirmedCommandId) {
+    const modeChanged = lastConfirmedCommand &&
+      (data.command.id !== lastConfirmedCommand.id || data.command.mode !== lastConfirmedCommand.mode);
+    if (modeChanged) {
       $('command-message').textContent = 'Lamp mode changed since your command. Current mode is shown here.';
-      lastConfirmedCommandId = null;
+      lastConfirmedCommand = null;
     }
-    $('command-status').textContent = lastConfirmedCommandId ? 'Applied by lamp' : 'Current lamp mode';
-    $('command-status').className = 'mini-pill applied';
+    $('command-status').textContent = modeChanged ? 'Lamp mode changed' : lastConfirmedCommand ? 'Applied by lamp' : 'Current lamp mode';
+    $('command-status').className = modeChanged ? 'mini-pill' : 'mini-pill applied';
   }
   lastCommandId = data.command.id;
 }
@@ -124,7 +142,10 @@ $('auth-form').addEventListener('submit', event => {
   setAccess();
 });
 
-$('brightness').addEventListener('input', () => { $('brightness-value').textContent = `${$('brightness').value}%`; });
+$('brightness').addEventListener('input', () => {
+  brightnessDirty = true;
+  $('brightness-value').textContent = `${$('brightness').value}%`;
+});
 
 async function sendCommand(mode) {
   if (!token) { $('auth-error').textContent = 'Unlock controls to send commands.'; $('auth-panel').scrollIntoView(); return; }
@@ -138,7 +159,8 @@ async function sendCommand(mode) {
     const response = await api('/api/command', { method: 'POST', body: JSON.stringify(command) });
     if (!response.command || typeof response.command.id !== 'string') throw new Error('Lamp did not return a command ID.');
     pendingCommand = { id: response.command.id, mode, previousId: lastCommandId };
-    lastConfirmedCommandId = null;
+    brightnessDirty = false;
+    lastConfirmedCommand = null;
     $('command-message').textContent = 'Sent. Waiting for the lamp to apply it.';
     $('command-status').textContent = 'Sent · awaiting lamp';
     $('command-status').className = 'mini-pill';

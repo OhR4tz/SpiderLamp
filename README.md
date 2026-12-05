@@ -1,14 +1,18 @@
 # SpiderLamp
 
-SpiderLamp drives two 72-pixel NeoPixel strips from an Adafruit Feather ESP32 V2. The Feather connects directly to Wi‑Fi, reads Wikimedia’s recent-change SSE stream over verified TLS, and serves the dashboard locally. There is no required server, backend, cloud host, or Node runtime on the lamp or on the operator’s computer.
+SpiderLamp drives two lamps from an Adafruit Feather ESP32 V2. Each lamp has two 68-pixel strips sharing one data signal, so its two sides display the same 68 logical pixels. The Feather connects directly to Wi‑Fi, reads Wikimedia’s recent-change SSE stream over verified TLS, and serves the dashboard locally. There is no required server, backend, cloud host, or Node runtime on the lamp or on the operator’s computer.
 
 ## Hardware and behavior
 
 - Strip A uses GPIO 27 and amber; strip B uses GPIO 33 and violet. Strip B is rendered in the opposite direction. GPIO 32 is an active-low `INPUT_PULLUP` button.
 - In Wikipedia mode, namespace-0 edits from real `*.wikipedia.org` hosts are counted in independent five-second windows. `bot: true` is the bot channel; false or missing is the human channel. This is an edit classification, not proof of human identity.
-- Counts drive moving comets (up to 12 per strip); brightness is intentionally limited to 12% by default and 25% maximum. Fade is a 30-second crossfade. One debounced button press cycles Wikipedia → Solid → Fade → Wikipedia.
+- Every boot starts in Wikipedia mode. A short button tap cycles Wikipedia → Color Stack → Neon Elevator → Liquid Aurora → Center Bloom → Wikipedia. Counts cannot override a local selection; only a new website command can.
+- Hold the button for 0.6 seconds to adjust lamp brightness. It moves smoothly between 1% and 25%, reversing at the limits (about four seconds end to end). Release to keep and save that level; holding never cycles the effect. The onboard NeoPixel stays at its own fixed dim brightness. The website displays the current lamp level.
+- Counts drive moving comets (up to 12 per output); brightness is intentionally limited to 12% by default and 25% maximum. The four standalone effects work without Wi-Fi: colorful blocks stack and dissolve, neon bands move in opposite directions, soft aurora clouds drift with a delay between lamps, and colored blooms expand from the center.
+- The onboard NeoPixel stays lit and cycles through a rainbow every 16 seconds at about 6% brightness, independently of connectivity, lamp brightness, and the selected effect. Its power-enable pin is asserted at startup.
 - The dashboard shows the latest title and link for each class. Events are deduplicated, oversized events (over 6 KiB) are discarded, and displayed titles are bounded. A feed outage leaves the lamp fading out while local controls remain available.
-- Modes are `wikipedia`, `solid`, `fade`, and `identify` (red/blue identification animation).
+- The website also retains `solid`, `fade` (30-second color crossfade), and `identify` (red/blue identification animation). Pressing the button from one of these modes returns to Wikipedia. User colors apply to Wikipedia, Solid, and Fade; DJ effects cycle their own palettes.
+- Adjust `kLedCount` in `firmware/SpiderLamp/hardware_config.h` if the strip length changes. This is the count per side, not the sum of the parallel strips. The onboard indicator brightness and cycle period are configured there too.
 
 ## Firmware setup and upload
 
@@ -32,6 +36,6 @@ Node is only needed for optional dashboard checks or regenerating the embedded p
 npm test
 ```
 
-The tests exercise the generated inline page and its public-state/operator-write behavior. They do not replace a hardware test or verify the physical power/data wiring. LED tests and home Wi‑Fi setup are deferred until hardware is available.
+The tests exercise the generated inline page, effect commands, and same-revision local mode changes. They do not replace a hardware test or verify the physical power/data wiring. LED tests and home Wi‑Fi setup remain deferred until explicitly requested.
 
 Further manual checks are in [docs/testing.md](docs/testing.md). Wikimedia’s stream protocol is documented in the [EventStreams HTTP Service documentation](https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams_HTTP_Service); Wi‑Fi onboarding details are in [Berkeley’s service article](https://berkeley.service-now.com/kb_view.do?sysparm_article=KB0014403), and NeoPixel electrical guidance is in [Adafruit’s guide](https://learn.adafruit.com/adafruit-neopixel-uberguide/best-practices).

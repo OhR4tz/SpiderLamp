@@ -10,6 +10,9 @@ test('generated firmware page has inline assets and runs script after its DOM', 
   assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
   assert.ok(header.indexOf('id="disconnect"') < header.indexOf("$('disconnect').addEventListener"));
   assert.ok(header.indexOf("$('disconnect').addEventListener") < header.indexOf('</body>'));
+  for (const mode of ['wikipedia', 'stack', 'elevator', 'aurora', 'bloom', 'solid', 'fade']) {
+    assert.match(header, new RegExp(`name="mode" value="${mode}"`));
+  }
 });
 
 test('local dashboard reads public state and authenticates writes without leaking token into URL', async () => {
@@ -44,7 +47,7 @@ test('local dashboard reads public state and authenticates writes without leakin
     setInterval(fn) { intervalFn = fn; },
     fetch: async (path, options) => {
       calls.push({ path, options });
-      return { ok: true, json: async () => path === '/api/state' ? state : path === '/api/command' ? { command: { id: `web-${++commandNumber}`, mode: 'wikipedia' } } : { ok: true } };
+      return { ok: true, json: async () => path === '/api/state' ? state : path === '/api/command' ? { command: { id: `web-${++commandNumber}`, mode: JSON.parse(options.body).mode } } : { ok: true } };
     },
   };
   runInNewContext(source, context);
@@ -77,6 +80,15 @@ test('local dashboard reads public state and authenticates writes without leakin
   assert.equal(element('command-status').textContent, 'Applied by lamp');
   assert.equal(element('command-message').textContent, 'Applied by lamp.');
 
+  // The physical button changes the mode without creating a website revision.
+  const unchangedId = state.command.id;
+  state.command.mode = 'stack';
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(state.command.id, unchangedId);
+  assert.equal(element('requested-mode').textContent, 'Color Stack');
+  assert.equal(element('command-status').textContent, 'Lamp mode changed');
+
   // An explicit repeat of the same mode still receives its own revision.
   element('command-form').listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
@@ -87,6 +99,57 @@ test('local dashboard reads public state and authenticates writes without leakin
   await new Promise(setImmediate);
   assert.equal(element('command-status').textContent, 'Lamp mode changed');
   assert.equal(element('requested-mode').textContent, 'Solid');
+
+  for (const [mode, label] of [
+    ['stack', 'Color Stack'], ['elevator', 'Neon Elevator'],
+    ['aurora', 'Liquid Aurora'], ['bloom', 'Center Bloom'], ['wikipedia', 'Live Wikipedia'],
+  ]) {
+    radio.value = mode;
+    element('command-form').listeners.submit({ preventDefault() {} });
+    await new Promise(setImmediate);
+    const sent = calls.filter(call => call.path === '/api/command').at(-1);
+    assert.equal(JSON.parse(sent.options.body).mode, mode);
+    assert.equal(element('command-status').textContent, 'Sent · awaiting lamp');
+    state.command.id = `web-${commandNumber}`;
+    state.command.mode = mode;
+    intervalFn();
+    await new Promise(setImmediate);
+    assert.equal(element('requested-mode').textContent, label);
+    assert.equal(element('command-status').textContent, 'Applied by lamp');
+  }
+
+  // Activity polls must never send a mode command or undo a form selection.
+  const postCount = calls.filter(call => call.options.method === 'POST').length;
+  radio.value = 'elevator';
+  state.activity.human = 120;
+  state.activity.bot = 3;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('human-count').textContent, 120);
+  assert.equal(radio.value, 'elevator');
+  assert.equal(calls.filter(call => call.options.method === 'POST').length, postCount);
+
+  // A physical brightness hold updates live feedback without a mode command.
+  const heldMode = state.command.mode;
+  const heldId = state.command.id;
+  state.command.brightness = 0.19;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('lamp-brightness').textContent, '19%');
+  assert.equal(Number(element('brightness').value), 19);
+  assert.equal(state.command.mode, heldMode);
+  assert.equal(state.command.id, heldId);
+  assert.equal(calls.filter(call => call.options.method === 'POST').length, postCount);
+
+  // Live device updates must not destroy an unsent browser slider adjustment.
+  element('brightness').value = '22';
+  element('brightness').listeners.input();
+  state.command.brightness = 0.17;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('lamp-brightness').textContent, '17%');
+  assert.equal(Number(element('brightness').value), 22);
+  assert.equal(element('brightness-value').textContent, '22%');
 
   element('test-bot').listeners.click();
   await new Promise(setImmediate);
