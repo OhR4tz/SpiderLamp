@@ -48,6 +48,7 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
               <label class="mode-option"><input type="radio" name="mode" value="elevator"><span><strong>RATCHET</strong><small>132 BPM / interlocking teeth</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="aurora"><span><strong>REDLINE</strong><small>Saturated red / shutters + bass swells</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>ACID SCAN</strong><small>Opposing beams / colored trails</small></span></label>
+              <label class="mode-option wiki"><input type="radio" name="mode" value="cycle"><span><strong>COLOR CYCLE</strong><small>Uniform RGB / 8s steady + 2s crossfade / flicker check</small></span></label>
               <label class="mode-option utility"><input type="radio" name="mode" value="solid"><span><strong>SOLID</strong><small>Fixed A + B colors</small></span></label>
               <label class="mode-option utility"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
@@ -101,6 +102,7 @@ const modeNames = {
   aurora: 'Redline',
   bloom: 'Acid Scan',
   solid: 'Solid',
+  cycle: 'Color Cycle',
   fade: 'Slow fade',
   identify: 'Identify',
 };

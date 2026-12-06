@@ -15,6 +15,7 @@ const modeNames = {
   aurora: 'Redline',
   bloom: 'Acid Scan',
   solid: 'Solid',
+  cycle: 'Color Cycle',
   fade: 'Slow fade',
   identify: 'Identify',
 };

@@ -31,7 +31,7 @@ constexpr uint8_t kMaxComets = 12;
 
 enum class Mode : uint8_t {
   Wikipedia, Solid, Fade, Identify, ColorStack, NeonElevator,
-  Redline, CenterBloom
+  Redline, CenterBloom, ColorCycle
 };
 
 struct Color { uint8_t r, g, b; };
@@ -111,6 +111,7 @@ const char *modeName(Mode mode) {
     case Mode::NeonElevator: return "elevator";
     case Mode::Redline: return "aurora";
     case Mode::CenterBloom: return "bloom";
+    case Mode::ColorCycle: return "cycle";
   }
   return "wikipedia";
 }
@@ -125,6 +126,7 @@ bool parseMode(const char *s, Mode &out) {
   else if (!strcmp(s, "elevator")) out = Mode::NeonElevator;
   else if (!strcmp(s, "aurora")) out = Mode::Redline;
   else if (!strcmp(s, "bloom")) out = Mode::CenterBloom;
+  else if (!strcmp(s, "cycle")) out = Mode::ColorCycle;
   else return false;
   return true;
 }
@@ -225,6 +227,8 @@ void handleButton(uint32_t now) {
         case Mode::ColorStack: next = Mode::NeonElevator; break;
         case Mode::NeonElevator: next = Mode::Redline; break;
         case Mode::Redline: next = Mode::CenterBloom; break;
+        case Mode::CenterBloom: next = Mode::ColorCycle; break;
+        case Mode::ColorCycle: next = Mode::Wikipedia; break;
         default: break;  // Website-only modes return to the live feed.
       }
       enterMode(next, now);
@@ -459,6 +463,17 @@ void render(uint32_t now, float dt, const PollData &data) {
   } else if (activeMode == Mode::Solid) {
     fillSolid(stripA, activeA, brightness);
     fillSolid(stripB, activeB, brightness);
+  } else if (activeMode == Mode::ColorCycle) {
+    // Identical uniform fills on both lamps: 8 seconds steady, then a
+    // 2-second crossfade. No motion, blackout, pulse, or random variation.
+    static const Color colors[] = {{255, 0, 0}, {0, 255, 0}, {0, 0, 255}};
+    uint32_t elapsed = now - modeStarted;
+    uint8_t index = (elapsed / 10000) % 3;
+    float blend = constrain(((elapsed % 10000) - 8000.0f) / 2000.0f, 0.0f, 1.0f);
+    blend = blend * blend * (3.0f - 2.0f * blend);
+    Color color = mixColor(colors[index], colors[(index + 1) % 3], blend);
+    fillSolid(stripA, color, brightness);
+    fillSolid(stripB, color, brightness);
   } else if (activeMode == Mode::Fade) {
     float blend = 0.5f - 0.5f * cosf((now - modeStarted) * (2.0f * PI / 30000.0f));
     Color a = {uint8_t(activeA.r + (activeB.r - activeA.r) * blend),

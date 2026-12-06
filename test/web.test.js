@@ -10,7 +10,7 @@ test('generated firmware page has inline assets and runs script after its DOM', 
   assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
   assert.ok(header.indexOf('id="disconnect"') < header.indexOf("$('disconnect').addEventListener"));
   assert.ok(header.indexOf("$('disconnect').addEventListener") < header.indexOf('</body>'));
-  for (const mode of ['wikipedia', 'stack', 'elevator', 'aurora', 'bloom', 'solid', 'fade']) {
+  for (const mode of ['wikipedia', 'stack', 'elevator', 'aurora', 'bloom', 'cycle', 'solid', 'fade']) {
     assert.match(header, new RegExp(`name="mode" value="${mode}"`));
   }
 });
@@ -127,7 +127,7 @@ test('local dashboard reads public state and authenticates writes without leakin
 
   for (const [mode, label] of [
     ['stack', 'Color Stack'], ['elevator', 'Ratchet'],
-    ['aurora', 'Redline'], ['bloom', 'Acid Scan'], ['wikipedia', 'Live Wikipedia'],
+    ['aurora', 'Redline'], ['bloom', 'Acid Scan'], ['cycle', 'Color Cycle'], ['wikipedia', 'Live Wikipedia'],
   ]) {
     radio.value = mode;
     element('command-form').listeners.submit({ preventDefault() {} });
