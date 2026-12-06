@@ -127,7 +127,7 @@ test('local dashboard reads public state and authenticates writes without leakin
 
   for (const [mode, label] of [
     ['stack', 'Color Stack'], ['elevator', 'Ratchet'],
-    ['aurora', 'Liquid Aurora'], ['bloom', 'Acid Scan'], ['wikipedia', 'Live Wikipedia'],
+    ['aurora', 'Redline'], ['bloom', 'Acid Scan'], ['wikipedia', 'Live Wikipedia'],
   ]) {
     radio.value = mode;
     element('command-form').listeners.submit({ preventDefault() {} });

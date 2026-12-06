@@ -2,8 +2,8 @@
 
 // Data: controller -> first DIN -> first DOUT -> second DIN.
 // Power and ground remain parallel. Second DOUT is left disconnected.
-// The U-shaped chain uses 136 physical pixels and 68 mirrored positions.
-constexpr uint16_t kLedCount = 68;
+// The U-shaped chain uses 134 physical pixels and 67 mirrored positions.
+constexpr uint16_t kLedCount = 67;
 constexpr uint16_t kPhysicalPixelCount = kLedCount * 2;
 constexpr bool kReverseSecondStrip = true;
 constexpr uint16_t kEffectBpm = 132;       // Internal clock; no audio input.

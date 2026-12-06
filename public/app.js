@@ -12,7 +12,7 @@ const modeNames = {
   wikipedia: 'Live Wikipedia',
   stack: 'Color Stack',
   elevator: 'Ratchet',
-  aurora: 'Liquid Aurora',
+  aurora: 'Redline',
   bloom: 'Acid Scan',
   solid: 'Solid',
   fade: 'Slow fade',

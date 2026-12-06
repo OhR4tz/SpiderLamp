@@ -31,7 +31,7 @@ constexpr uint8_t kMaxComets = 12;
 
 enum class Mode : uint8_t {
   Wikipedia, Solid, Fade, Identify, ColorStack, NeonElevator,
-  LiquidAurora, CenterBloom
+  Redline, CenterBloom
 };
 
 struct Color { uint8_t r, g, b; };
@@ -109,7 +109,7 @@ const char *modeName(Mode mode) {
     case Mode::Identify: return "identify";
     case Mode::ColorStack: return "stack";
     case Mode::NeonElevator: return "elevator";
-    case Mode::LiquidAurora: return "aurora";
+    case Mode::Redline: return "aurora";
     case Mode::CenterBloom: return "bloom";
   }
   return "wikipedia";
@@ -123,7 +123,7 @@ bool parseMode(const char *s, Mode &out) {
   else if (!strcmp(s, "identify")) out = Mode::Identify;
   else if (!strcmp(s, "stack")) out = Mode::ColorStack;
   else if (!strcmp(s, "elevator")) out = Mode::NeonElevator;
-  else if (!strcmp(s, "aurora")) out = Mode::LiquidAurora;
+  else if (!strcmp(s, "aurora")) out = Mode::Redline;
   else if (!strcmp(s, "bloom")) out = Mode::CenterBloom;
   else return false;
   return true;
@@ -223,8 +223,8 @@ void handleButton(uint32_t now) {
       switch (activeMode) {
         case Mode::Wikipedia: next = Mode::ColorStack; break;
         case Mode::ColorStack: next = Mode::NeonElevator; break;
-        case Mode::NeonElevator: next = Mode::LiquidAurora; break;
-        case Mode::LiquidAurora: next = Mode::CenterBloom; break;
+        case Mode::NeonElevator: next = Mode::Redline; break;
+        case Mode::Redline: next = Mode::CenterBloom; break;
         default: break;  // Website-only modes return to the live feed.
       }
       enterMode(next, now);
@@ -405,33 +405,23 @@ void renderNeonElevator(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed
   }
 }
 
-void renderLiquidAurora(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
-                        uint8_t channel) {
-  static const Color clouds[4] = {
-    {33, 242, 207}, {151, 69, 255}, {43, 110, 255}, {255, 81, 176}
-  };
-  float seconds = elapsed * 0.001f - channel * 1.4f;
-  float centers[4] = {
-    0.28f + 0.23f * sinf(seconds * 0.29f),
-    0.70f + 0.20f * sinf(seconds * 0.21f + 1.7f),
-    0.48f + 0.33f * sinf(seconds * 0.16f + 3.1f),
-    0.52f + 0.28f * sinf(seconds * 0.24f + 4.8f)
-  };
+void renderRedline(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
+                   uint8_t channel) {
+  // REDLINE: saturated red only, with counter-moving shutters and bass swells.
+  // No pink/white cores, hue rotation, or hard on/off flashing.
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm;
+  float beat = (ticks % (60000ULL * 16)) / 60000.0f;
+  float phase = beat + channel * 0.5f;
+  float punch = powf(0.5f + 0.5f * cosf(2 * PI * phase), 3.0f);
+  float drive = beat * 0.25f * (channel ? -1.0f : 1.0f);
+  float center = 0.5f + 0.42f * sinf(2 * PI * (beat / 8 + channel * 0.5f));
   for (uint16_t i = 0; i < kLedCount; ++i) {
-    float position = (i + 0.5f) / float(kLedCount);
-    float red = 1.2f, green = 3.0f, blue = 12.0f, weight = 0.12f;
-    for (uint8_t j = 0; j < 4; ++j) {
-      float spread = (position - centers[j]) / (j & 1 ? 0.28f : 0.23f);
-      float cloud = expf(-spread * spread) * (j == 3 ? 0.7f : 1.0f);
-      weight += cloud;
-      red += clouds[j].r * cloud;
-      green += clouds[j].g * cloud;
-      blue += clouds[j].b * cloud;
-    }
-    Color color = {uint8_t(constrain(red / weight, 0.0f, 255.0f)),
-                   uint8_t(constrain(green / weight, 0.0f, 255.0f)),
-                   uint8_t(constrain(blue / weight, 0.0f, 255.0f))};
-    effectPixel(strip, i, reverse, color, constrain(0.23f + weight * 0.45f, 0.0f, 0.9f));
+    float x = (i + 0.5f) / kLedCount;
+    float shutter = powf(0.5f + 0.5f * sinf(2 * PI * (x * 2 - drive)), 6.0f);
+    float distance = (x - center) / 0.16f;
+    float ribbon = expf(-distance * distance);
+    float level = 0.11f + 0.56f * shutter + 0.18f * ribbon + 0.12f * punch;
+    effectPixel(strip, i, reverse, {255, 0, 0}, level);
   }
 }
 
@@ -487,10 +477,10 @@ void render(uint32_t now, float dt, const PollData &data) {
     uint32_t elapsed = now - modeStarted;
     renderNeonElevator(stripA, false, elapsed, 0);
     renderNeonElevator(stripB, false, elapsed, 1);
-  } else if (activeMode == Mode::LiquidAurora) {
+  } else if (activeMode == Mode::Redline) {
     uint32_t elapsed = now - modeStarted;
-    renderLiquidAurora(stripA, false, elapsed, 0);
-    renderLiquidAurora(stripB, false, elapsed, 1);
+    renderRedline(stripA, false, elapsed, 0);
+    renderRedline(stripB, false, elapsed, 1);
   } else if (activeMode == Mode::CenterBloom) {
     uint32_t elapsed = now - modeStarted;
     renderCenterBloom(stripA, false, elapsed, 0);
