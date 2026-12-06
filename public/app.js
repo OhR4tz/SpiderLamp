@@ -13,6 +13,8 @@ const modeNames = {
   stack: 'Color Stack',
   elevator: 'Ratchet',
   bloom: 'Acid Scan',
+  broken: 'Broken Signal',
+  sparks: 'Warehouse Sparks',
   fade: 'Slow fade',
   identify: 'Identify',
 };

@@ -30,7 +30,8 @@ constexpr size_t kMaxEvent = 6144;
 constexpr uint8_t kMaxComets = 12;
 
 enum class Mode : uint8_t {
-  Wikipedia, Fade, Identify, ColorStack, NeonElevator, CenterBloom
+  Wikipedia, Fade, Identify, ColorStack, NeonElevator, CenterBloom,
+  BrokenSignal, WarehouseSparks
 };
 
 struct Color { uint8_t r, g, b; };
@@ -108,6 +109,8 @@ const char *modeName(Mode mode) {
     case Mode::ColorStack: return "stack";
     case Mode::NeonElevator: return "elevator";
     case Mode::CenterBloom: return "bloom";
+    case Mode::BrokenSignal: return "broken";
+    case Mode::WarehouseSparks: return "sparks";
   }
   return "wikipedia";
 }
@@ -120,6 +123,8 @@ bool parseMode(const char *s, Mode &out) {
   else if (!strcmp(s, "stack")) out = Mode::ColorStack;
   else if (!strcmp(s, "elevator")) out = Mode::NeonElevator;
   else if (!strcmp(s, "bloom")) out = Mode::CenterBloom;
+  else if (!strcmp(s, "broken")) out = Mode::BrokenSignal;
+  else if (!strcmp(s, "sparks")) out = Mode::WarehouseSparks;
   else return false;
   return true;
 }
@@ -219,7 +224,9 @@ void handleButton(uint32_t now) {
         case Mode::Wikipedia: next = Mode::ColorStack; break;
         case Mode::ColorStack: next = Mode::NeonElevator; break;
         case Mode::NeonElevator: next = Mode::CenterBloom; break;
-        case Mode::CenterBloom: next = Mode::Wikipedia; break;
+        case Mode::CenterBloom: next = Mode::BrokenSignal; break;
+        case Mode::BrokenSignal: next = Mode::WarehouseSparks; break;
+        case Mode::WarehouseSparks: next = Mode::Wikipedia; break;
         default: break;  // Website-only modes return to the live feed.
       }
       enterMode(next, now);
@@ -327,6 +334,104 @@ void effectPixel(Adafruit_NeoPixel &strip, uint16_t logical, bool reverse,
   float level = brightness * constrain(strength, 0.0f, 1.0f);
   strip.setPixelColor(physical, scale8(color.r, level),
                       scale8(color.g, level), scale8(color.b, level));
+}
+
+// Stateless seeds keep intentional variations stable between animation frames.
+uint32_t effectHash(uint32_t value) {
+  value ^= value >> 16;
+  value *= 0x7feb352du;
+  value ^= value >> 15;
+  value *= 0x846ca68bu;
+  return value ^ (value >> 16);
+}
+
+struct LightMix { float r = 0, g = 0, b = 0, energy = 0; };
+
+void addLight(LightMix &mix, Color color, float energy) {
+  mix.r += color.r * energy;
+  mix.g += color.g * energy;
+  mix.b += color.b * energy;
+  mix.energy += energy;
+}
+
+void paintLight(Adafruit_NeoPixel &strip, uint16_t pixel, const LightMix &mix) {
+  if (mix.energy <= 0) { effectPixel(strip, pixel, false, {0, 0, 0}, 0); return; }
+  Color color = {uint8_t(constrain(mix.r / mix.energy, 0.0f, 255.0f)),
+                 uint8_t(constrain(mix.g / mix.energy, 0.0f, 255.0f)),
+                 uint8_t(constrain(mix.b / mix.energy, 0.0f, 255.0f))};
+  effectPixel(strip, pixel, false, color, 1.0f - expf(-mix.energy));
+}
+
+const Color fragmentPalette[] = {
+  {27, 226, 255}, {255, 43, 174}, {255, 174, 35},
+  {139, 82, 255}, {63, 248, 159}
+};
+
+void addFragments(LightMix &mix, float x, uint32_t step, uint8_t channel, float gain) {
+  for (uint8_t fragment = 0; fragment < 7; ++fragment) {
+    uint32_t seed = effectHash(step * 0x9e3779b9u + fragment * 0x85ebca6bu + channel * 0x27d4eb2du);
+    if ((seed & 7) == 0) continue;
+    float center = ((seed >> 3) & 1023) / 1023.0f;
+    float width = 0.035f + ((seed >> 13) & 255) / 255.0f * 0.055f;
+    float shape = constrain((width + 0.018f - fabsf(x - center)) / 0.018f, 0.0f, 1.0f);
+    shape = shape * shape * (3.0f - 2.0f * shape);
+    addLight(mix, fragmentPalette[(seed >> 21) % 5], gain * shape * 0.9f);
+  }
+}
+
+void renderBrokenSignal(Adafruit_NeoPixel &strip, uint32_t elapsed, uint8_t channel) {
+  // Cyan/magenta/amber fragments split and reform every half beat.
+  // Previous blocks leave colored ghosts; there are no random per-frame flashes.
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm * 2;
+  uint32_t step = ticks / 60000;
+  float phase = (ticks % 60000) / 60000.0f;
+  float morph = constrain(phase / 0.75f, 0.0f, 1.0f);
+  morph = morph * morph * (3.0f - 2.0f * morph);
+  float ghost = 0.20f * sinf(PI * phase);
+  for (uint16_t i = 0; i < kLedCount; ++i) {
+    LightMix mix;
+    addLight(mix, {16, 12, 35}, 0.35f);
+    float x = (i + 0.5f) / kLedCount;
+    addFragments(mix, x, step, channel, 1.0f - morph + ghost);
+    addFragments(mix, x, step + 1, channel, morph);
+    paintLight(strip, i, mix);
+  }
+}
+
+void renderWarehouseSparks(Adafruit_NeoPixel &strip, uint32_t elapsed, uint8_t channel) {
+  // Seeded short-lived clusters trade hits between the two lamps.
+  // All cluster envelopes have a soft attack and a finite fade-out.
+  struct Spark { float center, width, level; Color color; };
+  Spark sparks[6];
+  uint8_t count = 0;
+  uint64_t ticks = uint64_t(elapsed) * kEffectBpm * 2;
+  uint32_t step = ticks / 60000;
+  float fraction = (ticks % 60000) / 60000.0f;
+  for (uint8_t previous = 0; previous < 6 && previous <= step; ++previous) {
+    uint32_t event = step - previous;
+    uint32_t seed = effectHash(event * 0x9e3779b9u + channel * 0x85ebca6bu + 17);
+    if (event % 4 != channel * 2 && (seed & 3) != 0) continue;
+    float age = (fraction + previous) * 30.0f / kEffectBpm;
+    float duration = 0.30f + ((seed >> 16) & 255) / 255.0f * 0.40f;
+    if (age >= duration) continue;
+    float attack = constrain(age / 0.035f, 0.0f, 1.0f);
+    attack = attack * attack * (3.0f - 2.0f * attack);
+    float decay = 1.0f - age / duration;
+    sparks[count++] = {((seed >> 3) & 1023) / 1023.0f,
+                       0.025f + ((seed >> 13) & 7) * 0.006f,
+                       2.0f * attack * decay * decay,
+                       fragmentPalette[(seed >> 24) % 5]};
+  }
+  for (uint16_t i = 0; i < kLedCount; ++i) {
+    LightMix mix;
+    addLight(mix, {22, 16, 50}, 0.45f);
+    float x = (i + 0.5f) / kLedCount;
+    for (uint8_t j = 0; j < count; ++j) {
+      float distance = (x - sparks[j].center) / sparks[j].width;
+      addLight(mix, sparks[j].color, sparks[j].level * expf(-distance * distance));
+    }
+    paintLight(strip, i, mix);
+  }
 }
 
 void renderColorStack(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
@@ -453,6 +558,14 @@ void render(uint32_t now, float dt, const PollData &data) {
     uint32_t elapsed = now - modeStarted;
     renderCenterBloom(stripA, false, elapsed, 0);
     renderCenterBloom(stripB, false, elapsed, 1);
+  } else if (activeMode == Mode::BrokenSignal) {
+    uint32_t elapsed = now - modeStarted;
+    renderBrokenSignal(stripA, elapsed, 0);
+    renderBrokenSignal(stripB, elapsed, 1);
+  } else if (activeMode == Mode::WarehouseSparks) {
+    uint32_t elapsed = now - modeStarted;
+    renderWarehouseSparks(stripA, elapsed, 0);
+    renderWarehouseSparks(stripB, elapsed, 1);
   } else {
     uint32_t elapsed = (now - modeStarted) % 4200;
     float identifyLevel = brightness * 0.5f;

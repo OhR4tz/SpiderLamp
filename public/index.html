@@ -4,16 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10110f">
-  <title>SpiderLamp / Local control</title>
+  <title>Pulse</title>
   <link rel="stylesheet" href="/app.css">
   <script defer src="/app.js"></script>
 </head>
 <body>
   <div class="shell">
     <header class="masthead">
-      <p class="eyebrow">TWO LAMPS. ONE CONTROLLER. NO CLOUD.</p>
-      <div class="masthead-line"><h1>SPIDER<span>LAMP</span></h1><div class="stamp">LOCAL<br>CONTROL<span>ESP32 / V2</span></div></div>
-      <div class="transport"><span>LIVE DATA / FREE-RUN PATTERNS</span><span>132 BPM <b>INTERNAL CLOCK</b></span></div>
+      <div class="masthead-line"><h1><span>Pulse</span></h1></div>
     </header>
     <main id="dashboard">
       <section class="feed-panel" aria-labelledby="feed-title">
@@ -36,6 +34,8 @@
               <label class="mode-option"><input type="radio" name="mode" value="stack"><span><strong>STACK</strong><small>Beat-built blocks / cascading drain</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="elevator"><span><strong>RATCHET</strong><small>132 BPM / interlocking teeth</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>ACID SCAN</strong><small>Opposing beams / colored trails</small></span></label>
+              <label class="mode-option"><input type="radio" name="mode" value="broken"><span><strong>BROKEN SIGNAL</strong><small>Split color blocks / ghost trails</small></span></label>
+              <label class="mode-option"><input type="radio" name="mode" value="sparks"><span><strong>WAREHOUSE SPARKS</strong><small>Scattered neon hits / fading clusters</small></span></label>
               <label class="mode-option utility"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
             <div class="brightness-head"><label for="brightness">LAMP LEVEL</label><output id="brightness-value">12%</output></div>
@@ -68,7 +68,6 @@
         </aside>
       </div>
     </main>
-    <footer><span>SPIDERLAMP / LOCAL MACHINE</span><span>NO AUDIO INPUT. NO BEAT DETECTION. JUST LIGHT.</span></footer>
   </div>
 </body>
 </html>
