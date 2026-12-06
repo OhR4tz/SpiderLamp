@@ -31,7 +31,7 @@ constexpr uint8_t kMaxComets = 12;
 
 enum class Mode : uint8_t {
   Wikipedia, Fade, Identify, ColorStack, NeonElevator, CenterBloom,
-  BrokenSignal, WarehouseSparks
+  BrokenSignal, WarehouseSparks, Music
 };
 
 struct Color { uint8_t r, g, b; };
@@ -77,6 +77,7 @@ SemaphoreHandle_t mailboxMutex;
 SemaphoreHandle_t selectionMutex;
 SemaphoreHandle_t wifiReady;
 PollData mailbox;
+struct AudioFrame { float bass = 0, mid = 0, high = 0; uint32_t at = 0; } audioFrame;
 Preferences prefs;
 WebServer server(80);
 Channel channelA, channelB;
@@ -111,6 +112,7 @@ const char *modeName(Mode mode) {
     case Mode::CenterBloom: return "bloom";
     case Mode::BrokenSignal: return "broken";
     case Mode::WarehouseSparks: return "sparks";
+    case Mode::Music: return "music";
   }
   return "wikipedia";
 }
@@ -125,6 +127,7 @@ bool parseMode(const char *s, Mode &out) {
   else if (!strcmp(s, "bloom")) out = Mode::CenterBloom;
   else if (!strcmp(s, "broken")) out = Mode::BrokenSignal;
   else if (!strcmp(s, "sparks")) out = Mode::WarehouseSparks;
+  else if (!strcmp(s, "music")) out = Mode::Music;
   else return false;
   return true;
 }
@@ -532,7 +535,34 @@ void renderCenterBloom(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
 }
 
 void render(uint32_t now, float dt, const PollData &data) {
-  if (activeMode == Mode::Wikipedia) {
+  if (activeMode == Mode::Music) {
+    static AudioFrame frame;
+    if (xSemaphoreTake(mailboxMutex, 0) == pdTRUE) {
+      frame = audioFrame;
+      xSemaphoreGive(mailboxMutex);
+    }
+    static float bass = 0, mid = 0, high = 0;
+    bool fresh = frame.at && now - frame.at < 600;
+    float ease = 1.0f - expf(-dt / 0.13f);
+    bass += ((fresh ? frame.bass : 0) - bass) * ease;
+    mid += ((fresh ? frame.mid : 0) - mid) * ease;
+    high += ((fresh ? frame.high : 0) - high) * ease;
+    float motion = (now - modeStarted) * 0.001f;
+    for (uint16_t i = 0; i < kLedCount; ++i) {
+      float x = (i + 0.5f) / kLedCount;
+      for (uint8_t lamp = 0; lamp < 2; ++lamp) {
+        float pos = lamp ? 1.0f - x : x;
+        LightMix mix;
+        float block = constrain((bass - pos) * 12.0f, 0.0f, 1.0f);
+        addLight(mix, lamp ? Color{255, 45, 157} : Color{36, 224, 255}, block * bass * 1.8f);
+        float band = 0.5f + 0.5f * sinf(pos * 24.0f - motion * 5.0f);
+        addLight(mix, {139, 64, 255}, mid * band * band);
+        float sparkle = powf(0.5f + 0.5f * sinf(pos * 73.0f + motion * 11.0f + lamp * 2.0f), 12);
+        addLight(mix, {194, 255, 110}, high * sparkle);
+        paintLight(lamp ? stripB : stripA, i, mix);
+      }
+    }
+  } else if (activeMode == Mode::Wikipedia) {
     bool live = data.valid && now - data.receivedAt < 8000 && data.feedLive;
     updateChannel(channelA, stripA, activeA, live ? data.human : 0, live, false, now, dt);
     updateChannel(channelB, stripB, activeB, live ? data.bot : 0, live, true, now, dt);

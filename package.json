@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
+    "music": "node tools/music-local.mjs",
     "test": "node --test --test-isolation=none",
     "embed:web": "node tools/embed-web.mjs"
   }

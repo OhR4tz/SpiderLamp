@@ -14,6 +14,8 @@ This validates that the generated page is self-contained, JavaScript references 
 
 ## First lamp check
 
+For browser Music, run `npm run music` on the computer and open http://localhost:4174. Unlock, load Music, start the mic, and allow permission. Confirm bass/mid/high readouts change with sound, Sensitivity changes the response, both sides mirror, and the brightness limit still applies. Silence should settle the pattern. STOP MIC, closing/hiding the tab, loss of the bridge, or loss of Wi-Fi should fade the lights after updates stop. The microphone indicator should turn off on stop, lock, mode change, or tab hide. Verify microphone denial gives a useful message without leaving capture active. Direct Feather HTTP access should explain the localhost requirement. Press the physical button during Music and confirm Wikipedia continues through later audio requests; reboot should also return to Wikipedia. These are hardware acceptance checks, not claimed automated results.
+
 After upload, watch Serial at 115200 and confirm Wi‑Fi profile attempts, an IP, and eventual Wikimedia stream status. Identify the strips first: strip A should be red and strip B blue, then each should show a moving pixel in its configured direction. Select Live Wiki in the local page and confirm the two activity counts and latest titles update independently.
 
 For hardware validation after the wiring is repaired, confirm that all 134 pixels in each lamp are addressed and both 67-pixel sides match physically. The data path must be controller → first DIN → first DOUT → second DIN; the final DOUT stays disconnected. Power and ground stay parallel. If the second side runs backward physically, change `kReverseSecondStrip` rather than joining outputs together.

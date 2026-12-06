@@ -17,13 +17,14 @@ const modeNames = {
   sparks: 'Warehouse Sparks',
   fade: 'Slow fade',
   identify: 'Identify',
+  music: 'Music',
 };
 
 async function api(path, options = {}) {
   const headers = options.method === 'POST'
     ? { 'Content-Type': 'application/json', 'X-Operator-Token': token }
     : {};
-  const response = await fetch(path, { ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+  const response = await fetch(path, { ...options, headers, cache: 'no-store', signal: options.signal || AbortSignal.timeout(5000) });
   let result = {};
   try { result = await response.json(); } catch { /* Show HTTP status below. */ }
   if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Invalid operator token.' : result.error || `HTTP ${response.status}`);
@@ -54,6 +55,7 @@ function showLatest(kind, latest, isTest) {
 }
 
 function render(data) {
+  if (musicCapture && data.command.mode !== 'music' && !pendingCommand) stopMusic('Mic stopped: lamp mode changed.');
   if (!controlsInitialized) {
     $('color-a').value = data.command.colorA;
     $('color-b').value = data.command.colorB;
@@ -168,6 +170,7 @@ $('brightness').addEventListener('input', () => {
 });
 
 async function sendCommand(mode) {
+  if (mode !== 'music') stopMusic();
   if (!token) { $('auth-error').textContent = 'Unlock controls to send commands.'; $('auth-panel').scrollIntoView(); return; }
   const command = {
     mode,
@@ -211,7 +214,86 @@ async function startTest(human, bot) {
 }
 $('test-human').addEventListener('click', () => startTest(20, 0));
 $('test-bot').addEventListener('click', () => startTest(0, 20));
-$('disconnect').addEventListener('click', () => { token = ''; sessionStorage.removeItem(tokenKey); setAccess(); });
+$('disconnect').addEventListener('click', () => { stopMusic(); token = ''; sessionStorage.removeItem(tokenKey); setAccess(); });
+
+let musicCapture = null;
+let micStarting = false;
+let micGeneration = 0;
+function stopMusic(message = 'Mic off. Lamps fade when sound updates stop.') {
+  ++micGeneration;
+  if (musicCapture) {
+    clearTimeout(musicCapture.timer);
+    musicCapture.stream.getTracks().forEach(track => track.stop());
+    musicCapture.source.disconnect();
+    musicCapture.context.close().catch(() => {});
+    musicCapture = null;
+  }
+  $('mic-start').disabled = false;
+  $('mic-stop').disabled = true;
+  $('mic-status').textContent = message;
+  $('mic-levels').textContent = 'BASS 0 / MID 0 / HIGH 0';
+}
+
+async function startMusic() {
+  if (micStarting || musicCapture) return;
+  if (!token) { $('mic-status').textContent = 'Unlock controls first.'; return; }
+  if ($('requested-mode').textContent !== modeNames.music) { $('mic-status').textContent = 'Select Music and LOAD EFFECT first.'; return; }
+  if (!globalThis.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    $('mic-status').textContent = 'Open http://localhost:4174 using npm run music on your computer. Browsers block the mic on the Feather HTTP address.';
+    return;
+  }
+  micStarting = true;
+  const generation = ++micGeneration;
+  let stream, context;
+  try {
+    context = new AudioContext();
+    await context.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    if (generation !== micGeneration) { stream.getTracks().forEach(track => track.stop()); await context.close(); return; }
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.65;
+    source.connect(analyser); // Deliberately not connected to speakers.
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    const capture = { stream, context, source, timer: null, generation };
+    musicCapture = capture;
+    $('mic-start').disabled = true;
+    $('mic-stop').disabled = false;
+    stream.getTracks().forEach(track => track.addEventListener('ended', () => { if (musicCapture === capture) stopMusic('Microphone disconnected.'); }));
+    const band = (low, high) => {
+      const first = Math.max(1, Math.ceil(low * analyser.fftSize / context.sampleRate));
+      const end = Math.min(bins.length, Math.ceil(high * analyser.fftSize / context.sampleRate));
+      let energy = 0;
+      for (let i = first; i < end; ++i) energy += (bins[i] / 255) ** 2;
+      return Math.min(1, Math.max(0, Math.sqrt(energy / Math.max(1, end - first)) - 0.08) * Number($('mic-gain').value));
+    };
+    async function tick() {
+      if (musicCapture !== capture) return;
+      if (document.hidden || context.state !== 'running') { stopMusic('Mic stopped: keep this tab visible and audio active.'); return; }
+      analyser.getByteFrequencyData(bins);
+      const levels = { bass: band(40, 220), mid: band(220, 2500), high: band(2500, 10000) };
+      try {
+        await api('/api/audio', { method: 'POST', body: JSON.stringify(levels), signal: AbortSignal.timeout(1000) });
+        if (musicCapture !== capture) return;
+        $('mic-status').textContent = 'MIC LIVE / sending sound levels over Wi-Fi';
+        $('mic-levels').textContent = `BASS ${Math.round(levels.bass * 100)} / MID ${Math.round(levels.mid * 100)} / HIGH ${Math.round(levels.high * 100)}`;
+        capture.timer = setTimeout(tick, 80); // One request at a time; at most 12.5 Hz.
+      } catch (error) { if (musicCapture === capture) { stopMusic(`Mic stopped: ${error.message}`); handleWriteError(error); } }
+    }
+    tick();
+  } catch (error) {
+    stream?.getTracks().forEach(track => track.stop());
+    if (context && context.state !== 'closed') await context.close().catch(() => {});
+    if (generation === micGeneration) stopMusic(`Cannot start microphone: ${error.message}`);
+  } finally { micStarting = false; }
+}
+$('mic-start').addEventListener('click', startMusic);
+$('mic-stop').addEventListener('click', () => stopMusic());
+if (typeof globalThis.addEventListener === 'function') {
+  globalThis.addEventListener('pagehide', () => stopMusic());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic('Mic stopped: tab hidden.'); });
+}
 
 setAccess();
 poll();
