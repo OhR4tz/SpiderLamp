@@ -83,6 +83,7 @@ Channel channelA, channelB;
 Mode activeMode = Mode::Wikipedia;
 Color activeA = {255, 154, 36}, activeB = {155, 89, 255};
 float brightness = 0.12f;
+bool brightnessEditing = false;
 char appliedCommandId[81] = {};
 uint32_t modeStarted = 0;
 struct SelectionView {
@@ -90,6 +91,7 @@ struct SelectionView {
   Color a, b;
   float level;
   char id[81];
+  bool brightnessEditing;
 } selectionView;
 struct Bucket { uint32_t slot = 0; uint16_t count = 0; };
 Bucket buckets[2][50];
@@ -150,6 +152,7 @@ bool parseColor(const char *s, Color &out) {
 void publishSelection() {
   SelectionView view = {activeMode, activeA, activeB, brightness, {}};
   strlcpy(view.id, appliedCommandId, sizeof(view.id));
+  view.brightnessEditing = brightnessEditing;
   if (xSemaphoreTake(selectionMutex, portMAX_DELAY) == pdTRUE) {
     selectionView = view;
     xSemaphoreGive(selectionMutex);
@@ -200,60 +203,55 @@ void applyCommand(const PollData &data) {
 
 void handleButton(uint32_t now) {
   static bool raw = HIGH, stable = HIGH;
-  static bool adjusting = false, increasing = true, brightnessChanged = false;
-  static uint32_t changedAt = 0, pressedAt = 0, adjustedAt = 0;
+  static bool pendingTap = false, secondPress = false;
+  static uint32_t changedAt = 0, releasedAt = 0;
+  bool singleTap = false;
+  // Defer single taps so a double press never changes an effect or brightness.
+  if (pendingTap && !secondPress && now - releasedAt > kButtonDoublePressMs) {
+    pendingTap = false;
+    singleTap = true;
+  }
   bool reading = digitalRead(kButtonPin);
   if (reading != raw) { raw = reading; changedAt = now; }
   if (reading != stable && now - changedAt >= 35) {
     stable = reading;
     if (stable == LOW) {
-      pressedAt = now;
-      adjusting = false;
-      brightnessChanged = false;
-    } else if (adjusting || now - pressedAt >= kButtonHoldMs) {
-      // Persist once on release, never on each animation frame.
-      if (brightnessChanged) {
-        prefs.putFloat("bright", brightness);
-        Serial.printf("Button brightness %u%%\n", unsigned(lroundf(brightness * 100)));
-      }
-      adjusting = false;
-    } else {
-      // Wait for release so a long hold never advances the effect first.
-      Mode next = Mode::Wikipedia;
-      switch (activeMode) {
-        case Mode::Wikipedia: next = Mode::ColorStack; break;
-        case Mode::ColorStack: next = Mode::NeonElevator; break;
-        case Mode::NeonElevator: next = Mode::CenterBloom; break;
-        case Mode::CenterBloom: next = Mode::BrokenSignal; break;
-        case Mode::BrokenSignal: next = Mode::WarehouseSparks; break;
-        case Mode::WarehouseSparks: next = Mode::Fade; break;
-        case Mode::Fade: next = Mode::Wikipedia; break;
-        default: break;  // Identify returns to the live feed.
-      }
-      enterMode(next, now);
+      secondPress = pendingTap;
+    } else if (secondPress) {
+      pendingTap = false;
+      secondPress = false;
+      brightnessEditing = !brightnessEditing;
       publishSelection();
-      Serial.printf("Button mode %s\n", modeName(activeMode));
+      Serial.printf("Button brightness editing %s\n", brightnessEditing ? "on" : "off");
+    } else {
+      pendingTap = true;
+      releasedAt = now;
     }
   }
-  if (stable != LOW) return;
-  if (!adjusting && now - pressedAt >= kButtonHoldMs) {
-    adjusting = true;
-    adjustedAt = now;
-    if (brightness >= kBrightnessMax) increasing = false;
-    else if (brightness <= kBrightnessMin) increasing = true;
-  }
-  if (!adjusting) return;
-  float seconds = min(uint32_t(now - adjustedAt), uint32_t(100)) * 0.001f;
-  adjustedAt = now;
-  float next = brightness + (increasing ? 1.0f : -1.0f) * kBrightnessStepPerSecond * seconds;
-  next = constrain(next, kBrightnessMin, kBrightnessMax);
-  if (next >= kBrightnessMax) increasing = false;
-  else if (next <= kBrightnessMin) increasing = true;
-  if (next != brightness) {
-    brightness = next;
-    brightnessChanged = true;
+  if (!singleTap) return;
+  if (brightnessEditing) {
+    int percent = lroundf(brightness * 100);
+    percent = percent >= 100 ? 10 : min(percent + 10, 100);
+    brightness = percent / 100.0f;
+    prefs.putFloat("bright", brightness);
     publishSelection();
+    Serial.printf("Button brightness %u%%\n", unsigned(percent));
+    return;
   }
+  Mode next = Mode::Wikipedia;
+  switch (activeMode) {
+    case Mode::Wikipedia: next = Mode::ColorStack; break;
+    case Mode::ColorStack: next = Mode::NeonElevator; break;
+    case Mode::NeonElevator: next = Mode::CenterBloom; break;
+    case Mode::CenterBloom: next = Mode::BrokenSignal; break;
+    case Mode::BrokenSignal: next = Mode::WarehouseSparks; break;
+    case Mode::WarehouseSparks: next = Mode::Fade; break;
+    case Mode::Fade: next = Mode::Wikipedia; break;
+    default: break;  // Identify returns to the live feed.
+  }
+  enterMode(next, now);
+  publishSelection();
+  Serial.printf("Button mode %s\n", modeName(activeMode));
 }
 
 uint8_t scale8(uint8_t base, float level) {

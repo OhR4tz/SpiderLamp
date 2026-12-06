@@ -152,13 +152,15 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   assert.equal(radio.value, 'elevator');
   assert.equal(calls.filter(call => call.options.method === 'POST').length, postCount);
 
-  // A physical brightness hold updates live feedback without a mode command.
+  // Button brightness adjustment updates live feedback without a mode command.
   const heldMode = state.command.mode;
   const heldId = state.command.id;
   state.command.brightness = 0.19;
+  state.command.brightnessEditing = true;
   intervalFn();
   await new Promise(setImmediate);
   assert.equal(element('lamp-brightness').textContent, '19%');
+  assert.match(element('button-status').textContent, /BRIGHTNESS ADJUST/);
   assert.equal(Number(element('brightness').value), 19);
   assert.equal(state.command.mode, heldMode);
   assert.equal(state.command.id, heldId);
@@ -168,9 +170,11 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   element('brightness').value = '22';
   element('brightness').listeners.input();
   state.command.brightness = 0.17;
+  state.command.brightnessEditing = false;
   intervalFn();
   await new Promise(setImmediate);
   assert.equal(element('lamp-brightness').textContent, '17%');
+  assert.match(element('button-status').textContent, /EFFECT SELECT/);
   assert.equal(Number(element('brightness').value), 22);
   assert.equal(element('brightness-value').textContent, '22%');
 

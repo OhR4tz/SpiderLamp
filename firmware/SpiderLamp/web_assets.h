@@ -50,9 +50,10 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
               <label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
             <div class="brightness-head"><label for="brightness">LAMP LEVEL</label><output id="brightness-value">12%</output></div>
+            <p id="button-status" class="fineprint" role="status">BUTTON / EFFECT SELECT</p>
             <input id="brightness" type="range" min="1" max="100" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>100% / LIMIT</span></div>
             <div class="colors"><label for="color-a">A / HUMAN<input id="color-a" type="color" value="#ff9a24"></label><label for="color-b">B / BOT<input id="color-b" type="color" value="#9b59ff"></label></div>
-            <p class="control-note">A/B colors apply to Wikipedia and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects; hold to ride the brightness.</p>
+            <p class="control-note">A/B colors apply to Wikipedia and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects. Double-press to enter brightness adjustment; each single press adds 10%, wrapping after 100% to 10%. Double-press again to exit.</p>
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
         </section>
@@ -134,6 +135,7 @@ function render(data) {
     if (modeInput) modeInput.checked = true;
     controlsInitialized = true;
   }
+  $('button-status').textContent = data.command.brightnessEditing ? 'BUTTON / BRIGHTNESS ADJUST: +10% per press. Double-press to exit.' : 'BUTTON / EFFECT SELECT: double-press to adjust brightness.';
   const currentBrightness = Math.round(data.command.brightness * 100);
   $('lamp-brightness').textContent = `${currentBrightness}%`;
   if (!brightnessDirty && (!pendingCommand || data.command.id === pendingCommand.id)) {

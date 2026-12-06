@@ -53,6 +53,7 @@ function render(data) {
     if (modeInput) modeInput.checked = true;
     controlsInitialized = true;
   }
+  $('button-status').textContent = data.command.brightnessEditing ? 'BUTTON / BRIGHTNESS ADJUST: +10% per press. Double-press to exit.' : 'BUTTON / EFFECT SELECT: double-press to adjust brightness.';
   const currentBrightness = Math.round(data.command.brightness * 100);
   $('lamp-brightness').textContent = `${currentBrightness}%`;
   if (!brightnessDirty && (!pendingCommand || data.command.id === pendingCommand.id)) {

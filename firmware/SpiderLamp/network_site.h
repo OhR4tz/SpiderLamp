@@ -42,6 +42,7 @@ void fillCommandJson(JsonObject obj, const SelectionView &selection) {
   obj["colorA"] = a;
   obj["colorB"] = b;
   obj["brightness"] = selection.level;
+  obj["brightnessEditing"] = selection.brightnessEditing;
 }
 
 void handleState() {
