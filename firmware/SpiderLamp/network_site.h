@@ -62,10 +62,6 @@ void handleState() {
   bool feedLive = state.feedLive && freshSnapshot;
   JsonDocument doc;
   doc["schemaVersion"] = 1;
-  xSemaphoreTake(mailboxMutex, portMAX_DELAY);
-  uint32_t audioAt = audioFrame.at;
-  xSemaphoreGive(mailboxMutex);
-  doc["audio"]["fresh"] = audioAt && now - audioAt < 600;
   doc["serverTimeMs"] = wallTimeMs();
   doc["windowMs"] = kWindowMs;
   doc["feed"]["connected"] = state.streamConnected && freshSnapshot;
@@ -136,7 +132,7 @@ void handleCommand() {
       sendError(400, "invalid brightness"); return;
     }
     selected.level = value.as<float>();
-    if (!isfinite(selected.level) || selected.level < 0 || selected.level > 0.25f) {
+    if (!isfinite(selected.level) || selected.level < 0 || selected.level > kBrightnessMax) {
       sendError(400, "brightness out of range"); return;
     }
   }
@@ -172,34 +168,10 @@ void handleTestCounts() {
   sendJson(200, result);
 }
 
-void handleAudio() {
-  String body = server.arg("plain");
-  if (body.length() > 192) { sendError(413, "body too large"); return; }
-  JsonDocument doc;
-  if (deserializeJson(doc, body)) { sendError(400, "invalid JSON"); return; }
-  AudioFrame frame;
-  const char *keys[] = {"bass", "mid", "high"};
-  float *levels[] = {&frame.bass, &frame.mid, &frame.high};
-  for (uint8_t i = 0; i < 3; ++i) {
-    JsonVariant value = doc[keys[i]];
-    if (!value.is<float>() && !value.is<int>()) { sendError(400, "invalid audio level"); return; }
-    *levels[i] = value.as<float>();
-    if (!isfinite(*levels[i]) || *levels[i] < 0 || *levels[i] > 1) {
-      sendError(400, "audio levels must be between 0 and 1"); return;
-    }
-  }
-  frame.at = millis();
-  xSemaphoreTake(mailboxMutex, portMAX_DELAY);
-  audioFrame = frame;
-  xSemaphoreGive(mailboxMutex);
-  server.send(204);
-}
-
 void configureSite() {
   server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", WEB_HTML); });
   server.on("/api/state", HTTP_GET, handleState);
   server.on("/api/command", HTTP_POST, handleCommand);
-  server.on("/api/audio", HTTP_POST, handleAudio);
   server.on("/api/test/counts", HTTP_POST, handleTestCounts);
   server.onNotFound([]() { sendError(404, "not found"); });
 }

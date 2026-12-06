@@ -36,16 +36,14 @@
               <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>ACID SCAN</strong><small>Opposing beams / colored trails</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="broken"><span><strong>BROKEN SIGNAL</strong><small>Split color blocks / ghost trails</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="sparks"><span><strong>WAREHOUSE SPARKS</strong><small>Scattered neon hits / fading clusters</small></span></label>
-              <label class="mode-option utility"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
-              <label class="mode-option"><input type="radio" name="mode" value="music"><span><strong>MUSIC</strong><small>Browser mic / bass blocks + neon bands</small></span></label>
+              <label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
             <div class="brightness-head"><label for="brightness">LAMP LEVEL</label><output id="brightness-value">12%</output></div>
-            <input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>25% / LIMIT</span></div>
+            <input id="brightness" type="range" min="1" max="75" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>75% / LIMIT</span></div>
             <div class="colors"><label for="color-a">A / HUMAN<input id="color-a" type="color" value="#ff9a24"></label><label for="color-b">B / BOT<input id="color-b" type="color" value="#9b59ff"></label></div>
             <p class="control-note">A/B colors apply to Wikipedia and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects; hold to ride the brightness.</p>
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
-          <section class="auth-panel" aria-labelledby="music-title"><h3 id="music-title">MUSIC / MIC INPUT</h3><p class="fineprint">Load Music, then start the mic. Keep this tab open and visible. Only three sound levels go to the lamps; audio stays in this browser.</p><button id="mic-start" class="button" type="button">START MIC</button> <button id="mic-stop" class="button" type="button" disabled>STOP MIC</button><p id="mic-status" class="fineprint" role="status">Mic off. Use the localhost launcher for microphone access.</p><label for="mic-gain" class="fineprint">SENSITIVITY <input id="mic-gain" type="range" min="0.5" max="5" step="0.1" value="2"></label><p id="mic-levels" class="fineprint">BASS 0 / MID 0 / HIGH 0</p></section>
         </section>
         <aside class="system-panel" aria-labelledby="system-title"><div class="section-top"><h2 id="system-title">CONNECTION / LOG</h2></div>
           <dl class="readout">

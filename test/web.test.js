@@ -7,11 +7,12 @@ test('generated firmware page has inline assets and runs script after its DOM', 
   const header = await readFile(new URL('../firmware/SpiderLamp/web_assets.h', import.meta.url), 'utf8');
   assert.match(header, /WEB_HTML\[\] PROGMEM/);
   assert.match(header, /<style>/);
-  for (const removed of ['solid', 'cycle', 'aurora']) assert.doesNotMatch(header, new RegExp('name="mode" value="'+removed+'"'));
+  for (const removed of ['solid', 'cycle', 'aurora', 'music']) assert.doesNotMatch(header, new RegExp('name="mode" value="'+removed+'"'));
   assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
-  assert.ok(header.indexOf('id="mic-stop"') < header.indexOf("$('mic-stop').addEventListener"));
-  assert.ok(header.indexOf("$('mic-stop').addEventListener") < header.indexOf('</body>'));
-  for (const mode of ['wikipedia', 'stack', 'elevator', 'bloom', 'broken', 'sparks', 'music', 'fade']) {
+  assert.ok(header.indexOf('id="test-bot"') > 0);
+  assert.ok(header.indexOf('id="test-bot"') < header.indexOf("$('test-bot').addEventListener"));
+  assert.ok(header.indexOf("$('test-bot').addEventListener") < header.indexOf('</body>'));
+  for (const mode of ['wikipedia', 'stack', 'elevator', 'bloom', 'broken', 'sparks', 'fade']) {
     assert.match(header, new RegExp(`name="mode" value="${mode}"`));
   }
 });
@@ -124,7 +125,7 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
 
   for (const [mode, label] of [
     ['stack', 'Color Stack'], ['elevator', 'Ratchet'],
-    ['bloom', 'Acid Scan'], ['broken', 'Broken Signal'], ['sparks', 'Warehouse Sparks'], ['music', 'Music'], ['wikipedia', 'Live Wikipedia'],
+    ['bloom', 'Acid Scan'], ['broken', 'Broken Signal'], ['sparks', 'Warehouse Sparks'], ['wikipedia', 'Live Wikipedia'],
   ]) {
     radio.value = mode;
     element('command-form').listeners.submit({ preventDefault() {} });

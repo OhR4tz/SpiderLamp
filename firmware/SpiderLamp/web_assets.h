@@ -10,7 +10,7 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
   <meta name="theme-color" content="#10110f">
   <title>Pulse</title>
   <style>
-:root{color-scheme:dark;--bg:#10110f;--paper:#deded3;--muted:#a3a79b;--line:#41443b;--acid:#d0fc35;--amber:#ff9a24;--violet:#b18aff;font-family:"Courier New",ui-monospace,monospace;font-size:16px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--paper);line-height:1.5}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min(1280px,100%);margin:auto;padding:32px 36px}.eyebrow{margin:0 0 18px;font-size:.875rem;letter-spacing:.08em}.masthead{border-bottom:3px solid var(--paper);padding-bottom:14px}.masthead-line{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-family:Impact,"Arial Narrow",sans-serif;font-size:clamp(64px,11vw,144px);line-height:.86;letter-spacing:-.035em;margin:0 0 20px;font-weight:900}h1 span{color:var(--acid)}.stamp{color:var(--bg);background:var(--paper);padding:14px 18px;font-weight:900;font-size:1.35rem;line-height:1.1;transform:rotate(-3deg);border:3px double var(--bg);outline:1px solid var(--paper)}.stamp span{display:block;font-size:.875rem;margin-top:10px}.transport{display:flex;justify-content:space-between;gap:18px;font-size:.875rem;letter-spacing:.03em}.transport b{color:var(--muted);font-weight:400}.feed-panel{border:1px solid var(--line);margin-top:28px;padding:22px 24px 0;background:#171914}.section-top{display:flex;align-items:center;justify-content:space-between;gap:16px}h2{font-size:1rem;letter-spacing:.06em;margin:0;font-weight:700}h2 span{color:var(--muted)}.status-pill{font-size:.875rem;color:var(--acid);border:1px solid currentColor;padding:4px 9px;white-space:nowrap}.status-pill.muted{color:var(--muted)}.status-pill.error{color:#ff8570}.status-pill.warn{color:#ffca75}.status-dot{display:inline-block;width:6px;height:6px;background:currentColor;margin-right:7px}.endpoint{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;margin:12px 0 20px}.channels{display:grid;grid-template-columns:1fr 1fr}.channel{padding:20px 24px 22px 0;border-top:1px solid var(--line);min-width:0;--channel:var(--amber)}.channel.bot{--channel:var(--violet);border-left:1px solid var(--line);padding-left:24px}.channel-name{display:flex;justify-content:space-between;align-items:center;gap:14px}.channel-name h3{font-size:1rem;margin:0}.channel-name span{font-size:.875rem;color:var(--channel)}.count{font-family:Impact,"Arial Narrow",sans-serif;display:block;font-size:5rem;line-height:1.1;font-weight:400;font-variant-numeric:tabular-nums;color:var(--channel);margin:10px 0}.meter{height:7px;background:#30322b;margin:0 0 12px}.level{height:100%;background:var(--channel);width:100%;transform-origin:left;transform:scaleX(calc(var(--intensity,.08) * 2));transition:transform .6s ease}.metric-label{display:block;font-size:.875rem;color:var(--muted);margin-bottom:12px}.article-link{display:block;min-height:24px;font-size:.9rem;overflow-wrap:anywhere;text-decoration-color:var(--channel);text-underline-offset:4px}.article-link:not([href]){text-decoration:none;color:var(--muted)}.connection-strip{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;padding:14px 0;flex-wrap:wrap;font-size:.875rem;color:var(--muted)}.connection-strip strong{color:var(--paper);font-weight:400}.workbench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;margin-top:36px}.control-panel,.system-panel{min-width:0}.control-panel>.section-top,.system-panel>.section-top{border-bottom:2px solid var(--paper);padding-bottom:14px}.command-status,.mini-pill{color:var(--muted);font-size:.875rem;text-align:right}.now-playing{padding:16px 0;display:flex;justify-content:space-between;gap:16px;font-size:.875rem}.now-playing span{color:var(--muted)}.now-playing strong{color:var(--acid);font-weight:400}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;border:0}.mode-grid legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.wiki{grid-column:1/-1}.mode-option{position:relative;min-width:0}.mode-option input{position:absolute;opacity:0}.mode-option span{display:flex;flex-direction:column;border:1px solid var(--line);padding:14px 12px;min-height:91px;background:#181a15;cursor:pointer}.mode-option strong{font-size:1rem;letter-spacing:.06em}.mode-option small{font-size:.875rem;color:var(--muted);margin-top:7px;line-height:1.35}.mode-option input:checked+span{background:var(--acid);border-color:var(--acid);color:#10110f}.mode-option input:checked+span small{color:#343c1a}.mode-option input:focus-visible+span{outline:2px solid white;outline-offset:3px}.mode-option.utility span{min-height:72px;background:#10110f}.mode-option.utility input:checked+span{background:var(--acid)}.brightness-head{display:flex;justify-content:space-between;margin-top:26px;font-size:.875rem}.brightness-head output{color:var(--acid)}input[type=range]{width:100%;accent-color:var(--acid);margin:16px 0 8px;cursor:pointer}.range-ends{display:flex;justify-content:space-between;font-size:.875rem;color:var(--muted)}.colors{display:flex;gap:16px;margin-top:22px}.colors label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.875rem;border-bottom:1px solid var(--line);padding-bottom:12px}.colors input{width:45px;height:32px;border:0;padding:0;background:none;cursor:pointer}.control-note,.fineprint,.filter-note{font-size:.875rem;color:var(--muted)}.control-note{margin:18px 0}.button{min-height:44px;padding:10px 14px;background:transparent;color:var(--paper);border:1px solid var(--line);font-size:.875rem;font-weight:bold}.button:hover{background:var(--paper);color:var(--bg)}.button.load{width:100%;background:var(--paper);color:var(--bg);border-color:var(--paper);letter-spacing:.08em;font-size:1rem}.button.load:hover{background:var(--acid);border-color:var(--acid)}.form-message{font-size:.875rem;color:var(--acid);min-height:24px}.readout{margin:8px 0 0;font-size:.875rem}.readout>div{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:10px 0}.readout dt{color:var(--muted)}.readout dd{text-align:right;margin:0;overflow-wrap:anywhere;min-width:0}.last-error{font-size:.875rem;border-left:3px solid var(--line);padding:0 0 0 12px;margin-top:24px}.last-error span{color:var(--muted)}.last-error p{margin:6px 0;overflow-wrap:anywhere}.filter-note{margin-top:24px;line-height:1.7}.auth-panel{margin-top:28px;border-top:1px dashed var(--line);padding-top:18px}.auth-panel h3{font-size:.875rem;margin:0 0 12px}.auth-panel form{display:flex;gap:8px}.auth-panel input{min-width:0;flex:1;background:#171914;border:1px solid var(--line);padding:10px;color:var(--paper);font-size:1rem}.form-error{color:#ff8570;font-size:.875rem}.text-button{font-size:.875rem;margin-top:18px;border:0;background:none;color:var(--muted);padding:0;text-decoration:underline}.test-banner{margin-bottom:16px;font-size:.875rem;border:1px solid #ffca75;color:#ffca75;padding:10px}.service{border-top:1px dashed var(--line);margin-top:28px;padding-top:16px;font-size:.875rem;color:var(--muted)}.service summary{cursor:pointer;color:var(--paper)}.service-buttons{display:flex;flex-wrap:wrap;gap:8px}.service-buttons .button{font-size:.875rem}footer{display:flex;justify-content:space-between;gap:20px;border-top:3px solid var(--paper);padding-top:16px;margin-top:48px;font-size:.875rem;color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acid);outline-offset:4px}[hidden]{display:none!important}@media(max-width:800px){.shell{padding:24px 20px}.workbench{grid-template-columns:1fr;gap:36px}.stamp{font-size:1rem;padding:10px;transform:rotate(-2deg)}h1{font-size:clamp(57px,12vw,100px)}.transport{flex-direction:column;gap:4px}.feed-panel{padding:18px 16px 0}.section-top{align-items:flex-start}.status-pill{font-size:.875rem}.channel-name{align-items:flex-start;flex-direction:column;gap:2px}.channel.bot{padding-left:16px}.channel{padding-right:16px}.count{font-size:4rem}.connection-strip{gap:7px 18px}footer{flex-direction:column;gap:8px}}@media(max-width:410px){h1{font-size:52px}.stamp{font-size:.875rem}.stamp span{font-size:.875rem}.eyebrow{font-size:.875rem}.section-top{flex-wrap:wrap}.channel-name span{font-size:.875rem}.mode-grid{gap:6px}.mode-option span{padding:12px 9px}.mode-option small{font-size:.875rem}.auth-panel form{flex-wrap:wrap}.auth-panel input{flex-basis:100%}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+:root{color-scheme:dark;--bg:#10110f;--paper:#deded3;--muted:#a3a79b;--line:#41443b;--acid:#d0fc35;--amber:#ff9a24;--violet:#b18aff;font-family:"Courier New",ui-monospace,monospace;font-size:16px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--paper);line-height:1.5}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{width:min(1280px,100%);margin:auto;padding:32px 36px}.eyebrow{margin:0 0 18px;font-size:.875rem;letter-spacing:.08em}.masthead{border-bottom:3px solid var(--paper);padding-bottom:14px}.masthead-line{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-family:Impact,"Arial Narrow",sans-serif;font-size:clamp(64px,11vw,144px);line-height:.86;letter-spacing:-.035em;margin:0 0 20px;font-weight:900}h1 span{color:var(--acid)}.stamp{color:var(--bg);background:var(--paper);padding:14px 18px;font-weight:900;font-size:1.35rem;line-height:1.1;transform:rotate(-3deg);border:3px double var(--bg);outline:1px solid var(--paper)}.stamp span{display:block;font-size:.875rem;margin-top:10px}.transport{display:flex;justify-content:space-between;gap:18px;font-size:.875rem;letter-spacing:.03em}.transport b{color:var(--muted);font-weight:400}.feed-panel{border:1px solid var(--line);margin-top:28px;padding:22px 24px 0;background:#171914}.section-top{display:flex;align-items:center;justify-content:space-between;gap:16px}h2{font-size:1rem;letter-spacing:.06em;margin:0;font-weight:700}h2 span{color:var(--muted)}.status-pill{font-size:.875rem;color:var(--acid);border:1px solid currentColor;padding:4px 9px;white-space:nowrap}.status-pill.muted{color:var(--muted)}.status-pill.error{color:#ff8570}.status-pill.warn{color:#ffca75}.status-dot{display:inline-block;width:6px;height:6px;background:currentColor;margin-right:7px}.endpoint{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;margin:12px 0 20px}.channels{display:grid;grid-template-columns:1fr 1fr}.channel{padding:20px 24px 22px 0;border-top:1px solid var(--line);min-width:0;--channel:var(--amber)}.channel.bot{--channel:var(--violet);border-left:1px solid var(--line);padding-left:24px}.channel-name{display:flex;justify-content:space-between;align-items:center;gap:14px}.channel-name h3{font-size:1rem;margin:0}.channel-name span{font-size:.875rem;color:var(--channel)}.count{font-family:Impact,"Arial Narrow",sans-serif;display:block;font-size:5rem;line-height:1.1;font-weight:400;font-variant-numeric:tabular-nums;color:var(--channel);margin:10px 0}.meter{height:7px;background:#30322b;margin:0 0 12px}.level{height:100%;background:var(--channel);width:100%;transform-origin:left;transform:scaleX(calc(var(--intensity,.08) * 2));transition:transform .6s ease}.metric-label{display:block;font-size:.875rem;color:var(--muted);margin-bottom:12px}.article-link{display:block;min-height:24px;font-size:.9rem;overflow-wrap:anywhere;text-decoration-color:var(--channel);text-underline-offset:4px}.article-link:not([href]){text-decoration:none;color:var(--muted)}.connection-strip{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;padding:14px 0;flex-wrap:wrap;font-size:.875rem;color:var(--muted)}.connection-strip strong{color:var(--paper);font-weight:400}.workbench{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;margin-top:36px}.control-panel,.system-panel{min-width:0}.control-panel>.section-top,.system-panel>.section-top{border-bottom:2px solid var(--paper);padding-bottom:14px}.command-status,.mini-pill{color:var(--muted);font-size:.875rem;text-align:right}.now-playing{padding:16px 0;display:flex;justify-content:space-between;gap:16px;font-size:.875rem}.now-playing span{color:var(--muted)}.now-playing strong{color:var(--acid);font-weight:400}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;border:0}.mode-grid legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.wiki{grid-column:1/-1}.mode-option{position:relative;min-width:0}.mode-option input{position:absolute;opacity:0}.mode-option span{display:flex;flex-direction:column;border:1px solid var(--line);padding:14px 12px;min-height:91px;background:#181a15;cursor:pointer}.mode-option strong{font-size:1rem;letter-spacing:.06em}.mode-option small{font-size:.875rem;color:var(--muted);margin-top:7px;line-height:1.35}.mode-option input:checked+span{background:var(--acid);border-color:var(--acid);color:#10110f}.mode-option input:checked+span small{color:#343c1a}.mode-option input:focus-visible+span{outline:2px solid white;outline-offset:3px}.brightness-head{display:flex;justify-content:space-between;margin-top:26px;font-size:.875rem}.brightness-head output{color:var(--acid)}input[type=range]{width:100%;accent-color:var(--acid);margin:16px 0 8px;cursor:pointer}.range-ends{display:flex;justify-content:space-between;font-size:.875rem;color:var(--muted)}.colors{display:flex;gap:16px;margin-top:22px}.colors label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.875rem;border-bottom:1px solid var(--line);padding-bottom:12px}.colors input{width:45px;height:32px;border:0;padding:0;background:none;cursor:pointer}.control-note,.fineprint,.filter-note{font-size:.875rem;color:var(--muted)}.control-note{margin:18px 0}.button{min-height:44px;padding:10px 14px;background:transparent;color:var(--paper);border:1px solid var(--line);font-size:.875rem;font-weight:bold}.button:hover{background:var(--paper);color:var(--bg)}.button.load{width:100%;background:var(--paper);color:var(--bg);border-color:var(--paper);letter-spacing:.08em;font-size:1rem}.button.load:hover{background:var(--acid);border-color:var(--acid)}.form-message{font-size:.875rem;color:var(--acid);min-height:24px}.readout{margin:8px 0 0;font-size:.875rem}.readout>div{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:10px 0}.readout dt{color:var(--muted)}.readout dd{text-align:right;margin:0;overflow-wrap:anywhere;min-width:0}.last-error{font-size:.875rem;border-left:3px solid var(--line);padding:0 0 0 12px;margin-top:24px}.last-error span{color:var(--muted)}.last-error p{margin:6px 0;overflow-wrap:anywhere}.filter-note{margin-top:24px;line-height:1.7}.auth-panel{margin-top:28px;border-top:1px dashed var(--line);padding-top:18px}.auth-panel h3{font-size:.875rem;margin:0 0 12px}.auth-panel form{display:flex;gap:8px}.auth-panel input{min-width:0;flex:1;background:#171914;border:1px solid var(--line);padding:10px;color:var(--paper);font-size:1rem}.form-error{color:#ff8570;font-size:.875rem}.text-button{font-size:.875rem;margin-top:18px;border:0;background:none;color:var(--muted);padding:0;text-decoration:underline}.test-banner{margin-bottom:16px;font-size:.875rem;border:1px solid #ffca75;color:#ffca75;padding:10px}.service{border-top:1px dashed var(--line);margin-top:28px;padding-top:16px;font-size:.875rem;color:var(--muted)}.service summary{cursor:pointer;color:var(--paper)}.service-buttons{display:flex;flex-wrap:wrap;gap:8px}.service-buttons .button{font-size:.875rem}footer{display:flex;justify-content:space-between;gap:20px;border-top:3px solid var(--paper);padding-top:16px;margin-top:48px;font-size:.875rem;color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acid);outline-offset:4px}[hidden]{display:none!important}@media(max-width:800px){.shell{padding:24px 20px}.workbench{grid-template-columns:1fr;gap:36px}.stamp{font-size:1rem;padding:10px;transform:rotate(-2deg)}h1{font-size:clamp(57px,12vw,100px)}.transport{flex-direction:column;gap:4px}.feed-panel{padding:18px 16px 0}.section-top{align-items:flex-start}.status-pill{font-size:.875rem}.channel-name{align-items:flex-start;flex-direction:column;gap:2px}.channel.bot{padding-left:16px}.channel{padding-right:16px}.count{font-size:4rem}.connection-strip{gap:7px 18px}footer{flex-direction:column;gap:8px}}@media(max-width:410px){h1{font-size:52px}.stamp{font-size:.875rem}.stamp span{font-size:.875rem}.eyebrow{font-size:.875rem}.section-top{flex-wrap:wrap}.channel-name span{font-size:.875rem}.mode-grid{gap:6px}.mode-option span{padding:12px 9px}.mode-option small{font-size:.875rem}.auth-panel form{flex-wrap:wrap}.auth-panel input{flex-basis:100%}}@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 .mini-pill.applied{color:var(--acid)}
 
@@ -47,16 +47,14 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
               <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>ACID SCAN</strong><small>Opposing beams / colored trails</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="broken"><span><strong>BROKEN SIGNAL</strong><small>Split color blocks / ghost trails</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="sparks"><span><strong>WAREHOUSE SPARKS</strong><small>Scattered neon hits / fading clusters</small></span></label>
-              <label class="mode-option utility"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
-              <label class="mode-option"><input type="radio" name="mode" value="music"><span><strong>MUSIC</strong><small>Browser mic / bass blocks + neon bands</small></span></label>
+              <label class="mode-option"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
             <div class="brightness-head"><label for="brightness">LAMP LEVEL</label><output id="brightness-value">12%</output></div>
-            <input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>25% / LIMIT</span></div>
+            <input id="brightness" type="range" min="1" max="75" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>75% / LIMIT</span></div>
             <div class="colors"><label for="color-a">A / HUMAN<input id="color-a" type="color" value="#ff9a24"></label><label for="color-b">B / BOT<input id="color-b" type="color" value="#9b59ff"></label></div>
             <p class="control-note">A/B colors apply to Wikipedia and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects; hold to ride the brightness.</p>
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
-          <section class="auth-panel" aria-labelledby="music-title"><h3 id="music-title">MUSIC / MIC INPUT</h3><p class="fineprint">Load Music, then start the mic. Keep this tab open and visible. Only three sound levels go to the lamps; audio stays in this browser.</p><button id="mic-start" class="button" type="button">START MIC</button> <button id="mic-stop" class="button" type="button" disabled>STOP MIC</button><p id="mic-status" class="fineprint" role="status">Mic off. Use the localhost launcher for microphone access.</p><label for="mic-gain" class="fineprint">SENSITIVITY <input id="mic-gain" type="range" min="0.5" max="5" step="0.1" value="2"></label><p id="mic-levels" class="fineprint">BASS 0 / MID 0 / HIGH 0</p></section>
         </section>
         <aside class="system-panel" aria-labelledby="system-title"><div class="section-top"><h2 id="system-title">CONNECTION / LOG</h2></div>
           <dl class="readout">
@@ -98,7 +96,6 @@ const modeNames = {
   sparks: 'Warehouse Sparks',
   fade: 'Slow fade',
   identify: 'Identify',
-  music: 'Music',
 };
 
 async function api(path, options = {}) {
@@ -130,7 +127,6 @@ function showLatest(kind, latest, isTest) {
 }
 
 function render(data) {
-  if (musicCapture && data.command.mode !== 'music' && !pendingCommand) stopMusic('Mic stopped: lamp mode changed.');
   if (!controlsInitialized) {
     $('color-a').value = data.command.colorA;
     $('color-b').value = data.command.colorB;
@@ -236,7 +232,6 @@ $('brightness').addEventListener('input', () => {
 });
 
 async function sendCommand(mode) {
-  if (mode !== 'music') stopMusic();
   const command = {
     mode,
     colorA: $('color-a').value,
@@ -274,84 +269,6 @@ async function startTest(human, bot) {
 }
 $('test-human').addEventListener('click', () => startTest(20, 0));
 $('test-bot').addEventListener('click', () => startTest(0, 20));
-
-let musicCapture = null;
-let micStarting = false;
-let micGeneration = 0;
-function stopMusic(message = 'Mic off. Lamps fade when sound updates stop.') {
-  ++micGeneration;
-  if (musicCapture) {
-    clearTimeout(musicCapture.timer);
-    musicCapture.stream.getTracks().forEach(track => track.stop());
-    musicCapture.source.disconnect();
-    musicCapture.context.close().catch(() => {});
-    musicCapture = null;
-  }
-  $('mic-start').disabled = false;
-  $('mic-stop').disabled = true;
-  $('mic-status').textContent = message;
-  $('mic-levels').textContent = 'BASS 0 / MID 0 / HIGH 0';
-}
-
-async function startMusic() {
-  if (micStarting || musicCapture) return;
-  if ($('requested-mode').textContent !== modeNames.music) { $('mic-status').textContent = 'Select Music and LOAD EFFECT first.'; return; }
-  if (!globalThis.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    $('mic-status').textContent = 'Open http://localhost:4174 using npm run music on your computer. Browsers block the mic on the Feather HTTP address.';
-    return;
-  }
-  micStarting = true;
-  const generation = ++micGeneration;
-  let stream, context;
-  try {
-    context = new AudioContext();
-    await context.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
-    if (generation !== micGeneration) { stream.getTracks().forEach(track => track.stop()); await context.close(); return; }
-    const source = context.createMediaStreamSource(stream);
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.65;
-    source.connect(analyser); // Deliberately not connected to speakers.
-    const bins = new Uint8Array(analyser.frequencyBinCount);
-    const capture = { stream, context, source, timer: null, generation };
-    musicCapture = capture;
-    $('mic-start').disabled = true;
-    $('mic-stop').disabled = false;
-    stream.getTracks().forEach(track => track.addEventListener('ended', () => { if (musicCapture === capture) stopMusic('Microphone disconnected.'); }));
-    const band = (low, high) => {
-      const first = Math.max(1, Math.ceil(low * analyser.fftSize / context.sampleRate));
-      const end = Math.min(bins.length, Math.ceil(high * analyser.fftSize / context.sampleRate));
-      let energy = 0;
-      for (let i = first; i < end; ++i) energy += (bins[i] / 255) ** 2;
-      return Math.min(1, Math.max(0, Math.sqrt(energy / Math.max(1, end - first)) - 0.08) * Number($('mic-gain').value));
-    };
-    async function tick() {
-      if (musicCapture !== capture) return;
-      if (document.hidden || context.state !== 'running') { stopMusic('Mic stopped: keep this tab visible and audio active.'); return; }
-      analyser.getByteFrequencyData(bins);
-      const levels = { bass: band(40, 220), mid: band(220, 2500), high: band(2500, 10000) };
-      try {
-        await api('/api/audio', { method: 'POST', body: JSON.stringify(levels), signal: AbortSignal.timeout(1000) });
-        if (musicCapture !== capture) return;
-        $('mic-status').textContent = 'MIC LIVE / sending sound levels over Wi-Fi';
-        $('mic-levels').textContent = `BASS ${Math.round(levels.bass * 100)} / MID ${Math.round(levels.mid * 100)} / HIGH ${Math.round(levels.high * 100)}`;
-        capture.timer = setTimeout(tick, 80); // One request at a time; at most 12.5 Hz.
-      } catch (error) { if (musicCapture === capture) { stopMusic(`Mic stopped: ${error.message}`); handleWriteError(error); } }
-    }
-    tick();
-  } catch (error) {
-    stream?.getTracks().forEach(track => track.stop());
-    if (context && context.state !== 'closed') await context.close().catch(() => {});
-    if (generation === micGeneration) stopMusic(`Cannot start microphone: ${error.message}`);
-  } finally { micStarting = false; }
-}
-$('mic-start').addEventListener('click', startMusic);
-$('mic-stop').addEventListener('click', () => stopMusic());
-if (typeof globalThis.addEventListener === 'function') {
-  globalThis.addEventListener('pagehide', () => stopMusic());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic('Mic stopped: tab hidden.'); });
-}
 
 poll();
 setInterval(poll, 1_000);
