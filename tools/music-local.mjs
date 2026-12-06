@@ -35,7 +35,6 @@ export function createMusicServer(device) {
         parts.push(part);
       }
       const headers = { 'Content-Type': 'application/json' };
-      if (req.headers['x-operator-token']) headers['X-Operator-Token'] = req.headers['x-operator-token'];
       const upstream = await fetch(new URL(req.url, target), {
         method: req.method, headers,
         body: req.method === 'POST' ? Buffer.concat(parts) : undefined,

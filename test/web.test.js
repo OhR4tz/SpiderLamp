@@ -9,20 +9,19 @@ test('generated firmware page has inline assets and runs script after its DOM', 
   assert.match(header, /<style>/);
   for (const removed of ['solid', 'cycle', 'aurora']) assert.doesNotMatch(header, new RegExp('name="mode" value="'+removed+'"'));
   assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
-  assert.ok(header.indexOf('id="disconnect"') < header.indexOf("$('disconnect').addEventListener"));
-  assert.ok(header.indexOf("$('disconnect').addEventListener") < header.indexOf('</body>'));
+  assert.ok(header.indexOf('id="mic-stop"') < header.indexOf("$('mic-stop').addEventListener"));
+  assert.ok(header.indexOf("$('mic-stop').addEventListener") < header.indexOf('</body>'));
   for (const mode of ['wikipedia', 'stack', 'elevator', 'bloom', 'broken', 'sparks', 'music', 'fade']) {
     assert.match(header, new RegExp(`name="mode" value="${mode}"`));
   }
 });
 
-test('local dashboard reads public state and authenticates writes without leaking token into URL', async () => {
+test('local dashboard reads public state and sends unlocked writes and tracks lamp state', async () => {
   const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
   const elements = new Map();
   const calls = [];
-  const stored = new Map();
   const radio = { value: 'wikipedia', checked: false };
   let intervalFn;
   let commandNumber = 0;
@@ -53,7 +52,6 @@ test('local dashboard reads public state and authenticates writes without leakin
   };
   const context = {
     document: { getElementById: element, querySelector: () => radio },
-    sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) },
     setInterval(fn) { intervalFn = fn; },
     AbortSignal,
     fetch: async (path, options) => {
@@ -85,8 +83,6 @@ test('local dashboard reads public state and authenticates writes without leakin
   assert.equal(element('http-status').textContent, 200);
   assert.equal(element('feed-time').textContent, 'Just now');
 
-  element('token').value = 'test-operator-token';
-  element('auth-form').listeners.submit({ preventDefault() {} });
   element('color-a').value = '#ff9a24';
   element('color-b').value = '#9b59ff';
   element('brightness').value = '12';
@@ -94,9 +90,9 @@ test('local dashboard reads public state and authenticates writes without leakin
   await new Promise(setImmediate);
   const command = calls.find(call => call.path === '/api/command');
   assert.ok(command);
-  assert.equal(command.options.headers['X-Operator-Token'], 'test-operator-token');
+  assert.equal(command.options.headers['X-Operator-Token'], undefined);
   assert.equal(JSON.parse(command.options.body).mode, 'wikipedia');
-  assert.ok(calls.every(call => !call.path.includes('test-operator-token')));
+  assert.doesNotMatch(html, /id="auth-panel"|LOCK CONTROLS|UNLOCK LOCAL CONTROLS/);
   assert.equal(element('command-status').textContent, 'Sent · awaiting lamp');
   assert.equal(element('command-message').textContent, 'Sent. Waiting for the lamp to apply it.');
 

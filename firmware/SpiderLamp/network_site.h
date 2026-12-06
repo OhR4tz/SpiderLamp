@@ -21,15 +21,6 @@ SelectionView currentSelection() {
   return view;
 }
 
-bool operatorAuthorized() {
-  const char *expected = OPERATOR_TOKEN;
-  String supplied = server.header("X-Operator-Token");
-  if (!expected[0] || supplied.length() != strlen(expected)) return false;
-  uint8_t diff = 0;
-  for (size_t i = 0; i < supplied.length(); ++i) diff |= supplied[i] ^ expected[i];
-  return diff == 0;
-}
-
 void sendJson(int code, const JsonDocument &doc) {
   String body;
   serializeJson(doc, body);
@@ -125,7 +116,6 @@ void handleState() {
 }
 
 void handleCommand() {
-  if (!operatorAuthorized()) { sendError(401, "operator token required"); return; }
   String body = server.arg("plain");
   if (body.length() > 512) { sendError(413, "body too large"); return; }
   JsonDocument doc;
@@ -165,7 +155,6 @@ void handleCommand() {
 }
 
 void handleTestCounts() {
-  if (!operatorAuthorized()) { sendError(401, "operator token required"); return; }
   String body = server.arg("plain");
   if (body.length() > 256) { sendError(413, "body too large"); return; }
   JsonDocument doc;
@@ -184,7 +173,6 @@ void handleTestCounts() {
 }
 
 void handleAudio() {
-  if (!operatorAuthorized()) { sendError(401, "operator token required"); return; }
   String body = server.arg("plain");
   if (body.length() > 192) { sendError(413, "body too large"); return; }
   JsonDocument doc;
@@ -208,8 +196,6 @@ void handleAudio() {
 }
 
 void configureSite() {
-  const char *headers[] = {"X-Operator-Token"};
-  server.collectHeaders(headers, 1);
   server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", WEB_HTML); });
   server.on("/api/state", HTTP_GET, handleState);
   server.on("/api/command", HTTP_POST, handleCommand);

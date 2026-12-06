@@ -1,6 +1,4 @@
 const $ = id => document.getElementById(id);
-const tokenKey = 'spiderlamp.operatorToken';
-let token = sessionStorage.getItem(tokenKey) || '';
 let polling = false;
 let controlsInitialized = false;
 let brightnessDirty = false;
@@ -22,19 +20,13 @@ const modeNames = {
 
 async function api(path, options = {}) {
   const headers = options.method === 'POST'
-    ? { 'Content-Type': 'application/json', 'X-Operator-Token': token }
+    ? { 'Content-Type': 'application/json' }
     : {};
   const response = await fetch(path, { ...options, headers, cache: 'no-store', signal: options.signal || AbortSignal.timeout(5000) });
   let result = {};
   try { result = await response.json(); } catch { /* Show HTTP status below. */ }
-  if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Invalid operator token.' : result.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
   return result;
-}
-
-function setAccess() {
-  $('auth-panel').hidden = !!token;
-  $('dashboard').hidden = false;
-  $('disconnect').hidden = !token;
 }
 
 function relativeTime(ms, now) {
@@ -155,15 +147,6 @@ async function poll() {
   } finally { polling = false; }
 }
 
-$('auth-form').addEventListener('submit', event => {
-  event.preventDefault();
-  token = $('token').value.trim();
-  sessionStorage.setItem(tokenKey, token);
-  $('token').value = '';
-  $('auth-error').textContent = '';
-  setAccess();
-});
-
 $('brightness').addEventListener('input', () => {
   brightnessDirty = true;
   $('brightness-value').textContent = `${$('brightness').value}%`;
@@ -171,7 +154,6 @@ $('brightness').addEventListener('input', () => {
 
 async function sendCommand(mode) {
   if (mode !== 'music') stopMusic();
-  if (!token) { $('auth-error').textContent = 'Unlock controls to send commands.'; $('auth-panel').scrollIntoView(); return; }
   const command = {
     mode,
     colorA: $('color-a').value,
@@ -193,10 +175,6 @@ async function sendCommand(mode) {
 
 function handleWriteError(error) {
   $('command-message').textContent = error.message;
-  if (error.message === 'Invalid operator token.') {
-    token = ''; sessionStorage.removeItem(tokenKey); setAccess();
-    $('auth-error').textContent = 'Invalid operator token. Try again.';
-  }
 }
 
 $('command-form').addEventListener('submit', event => {
@@ -206,7 +184,6 @@ $('command-form').addEventListener('submit', event => {
 $('identify').addEventListener('click', () => sendCommand('identify'));
 
 async function startTest(human, bot) {
-  if (!token) { $('auth-error').textContent = 'Unlock controls to start a test.'; $('auth-panel').scrollIntoView(); return; }
   try {
     await api('/api/test/counts', { method: 'POST', body: JSON.stringify({ human, bot }) });
     await poll();
@@ -214,7 +191,6 @@ async function startTest(human, bot) {
 }
 $('test-human').addEventListener('click', () => startTest(20, 0));
 $('test-bot').addEventListener('click', () => startTest(0, 20));
-$('disconnect').addEventListener('click', () => { stopMusic(); token = ''; sessionStorage.removeItem(tokenKey); setAccess(); });
 
 let musicCapture = null;
 let micStarting = false;
@@ -236,7 +212,6 @@ function stopMusic(message = 'Mic off. Lamps fade when sound updates stop.') {
 
 async function startMusic() {
   if (micStarting || musicCapture) return;
-  if (!token) { $('mic-status').textContent = 'Unlock controls first.'; return; }
   if ($('requested-mode').textContent !== modeNames.music) { $('mic-status').textContent = 'Select Music and LOAD EFFECT first.'; return; }
   if (!globalThis.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     $('mic-status').textContent = 'Open http://localhost:4174 using npm run music on your computer. Browsers block the mic on the Feather HTTP address.';
@@ -295,6 +270,5 @@ if (typeof globalThis.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic('Mic stopped: tab hidden.'); });
 }
 
-setAccess();
 poll();
 setInterval(poll, 1_000);

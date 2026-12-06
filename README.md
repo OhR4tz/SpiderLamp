@@ -19,13 +19,13 @@ SpiderLamp drives two lamps from an Adafruit Feather ESP32 V2. Each lamp has two
 
 ## Firmware setup and upload
 
-1. In `firmware/SpiderLamp`, copy `secrets.example.h` to `secrets.h` only if `secrets.h` does not already exist, then configure the profiles you intend to use and a long random `OPERATOR_TOKEN`. The home profile may remain blank until needed. The Berkeley-IoT profile uses its per-device PSK and no username. Keep `secrets.h` uncommitted. Optionally enable the control AP with a 12–63 character password.
+1. In `firmware/SpiderLamp`, copy `secrets.example.h` to `secrets.h` only if `secrets.h` does not already exist, then configure the profiles you intend to use. The home profile may remain blank until needed. The Berkeley-IoT profile uses its per-device PSK and no username. Keep `secrets.h` uncommitted. Optionally enable the control AP with a 12–63 character password.
 2. In Arduino IDE select **Adafruit Feather ESP32 V2** (Espressif `esp32` core; tested with core 4.0.0). Install **Adafruit NeoPixel** and **ArduinoJson 7.4.3**. Open `SpiderLamp.ino` and upload.
 3. Open Serial Monitor at 115200. The lamp tries the last successful profile and the alternate profile, with bounded attempts. It needs NTP time before TLS; the Wikimedia CA root is bundled and certificate verification remains enabled.
 
 The firmware starts its local site when networking is initialized and advertises `http://spiderlamp.local` after a station connection; use the printed IP if mDNS is unavailable. If client isolation prevents access, enable the optional AP, join `SpiderLamp-Control`, and open `http://192.168.4.1` (the AP can serve the site even while the station is not connected). The AP is only a local control path; the station connection still supplies the Wikimedia stream.
 
-The site is intended for the local LAN. Do not expose it through port forwarding or a WAN proxy. `GET /api/state` is public on that LAN; `POST /api/command`, `POST /api/audio`, and `POST /api/test/counts` require `X-Operator-Token`. Test counts are bounded and expire after 20 seconds; no telemetry or external device polling is implemented.
+The site is intended for the local LAN. Do not expose it through port forwarding or a WAN proxy. `GET /api/state` is public on that LAN; `POST /api/command`, `POST /api/audio`, and `POST /api/test/counts` are also open to devices on the local network; there is no operator-token lock. Test counts are bounded and expire after 20 seconds; no telemetry or external device polling is implemented.
 
 ## Browser music mode
 
@@ -35,11 +35,11 @@ After uploading this firmware, connect the computer and Feather to the same Wi-F
 npm run music
 ```
 
-Open **http://localhost:4174**, unlock with your existing operator token, select **Music**, click **LOAD EFFECT**, then **START MIC** and allow microphone access. Play music near the computer microphone and adjust Sensitivity. The input is the browser's default microphone, not automatic access to system playback or DJ software. For another Feather address, run `npm run music -- --device 10.0.0.129` using its current IP.
+Open **http://localhost:4174**, select **Music**, click **LOAD EFFECT**, then **START MIC** and allow microphone access. Play music near the computer microphone and adjust Sensitivity. The input is the browser's default microphone, not automatic access to system playback or DJ software. For another Feather address, run `npm run music -- --device 10.0.0.129` using its current IP.
 
 Browsers require a secure context for microphone capture; localhost qualifies, while the Feather's HTTP IP or mDNS address does not. This optional loopback-only bridge serves the same Pulse page and forwards API requests over Wi-Fi. It does not consume Wikipedia, store credentials, or upload audio. Stop it with Ctrl+C when finished. Wikipedia and standalone effects still work directly on the Feather without this process.
 
-Music is a website-only mode: bass (40–220 Hz) fills opposing cyan/magenta blocks, mids (220–2500 Hz) drive violet bands, and highs (2500–10000 Hz) add lime accents. This is frequency-energy response, not tempo detection. Only normalized bass/mid/high levels are sent, with one request at a time and at most 12.5 updates per second. The Feather smooths levels locally at its usual frame rate and preserves the brightness cap and mirrored sides. Missing updates for 600 ms make the pattern fade out. Keep the browser tab visible; hiding it, stopping the mic, locking controls, or selecting another mode releases the microphone. A button tap from Music returns to Wikipedia, and audio packets cannot select modes or override the button. Boot still starts Wikipedia.
+Music is a website-only mode: bass (40–220 Hz) fills opposing cyan/magenta blocks, mids (220–2500 Hz) drive violet bands, and highs (2500–10000 Hz) add lime accents. This is frequency-energy response, not tempo detection. Only normalized bass/mid/high levels are sent, with one request at a time and at most 12.5 updates per second. The Feather smooths levels locally at its usual frame rate and preserves the brightness cap and mirrored sides. Missing updates for 600 ms make the pattern fade out. Keep the browser tab visible; hiding it, stopping the mic, selecting another mode releases the microphone. A button tap from Music returns to Wikipedia, and audio packets cannot select modes or override the button. Boot still starts Wikipedia.
 
 ## Wiring and power
 

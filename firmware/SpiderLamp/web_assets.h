@@ -57,8 +57,6 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
           <section class="auth-panel" aria-labelledby="music-title"><h3 id="music-title">MUSIC / MIC INPUT</h3><p class="fineprint">Load Music, then start the mic. Keep this tab open and visible. Only three sound levels go to the lamps; audio stays in this browser.</p><button id="mic-start" class="button" type="button">START MIC</button> <button id="mic-stop" class="button" type="button" disabled>STOP MIC</button><p id="mic-status" class="fineprint" role="status">Mic off. Use the localhost launcher for microphone access.</p><label for="mic-gain" class="fineprint">SENSITIVITY <input id="mic-gain" type="range" min="0.5" max="5" step="0.1" value="2"></label><p id="mic-levels" class="fineprint">BASS 0 / MID 0 / HIGH 0</p></section>
-          <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title"><h3 id="auth-title">UNLOCK LOCAL CONTROLS</h3><form id="auth-form"><label class="sr-only" for="token">Operator token</label><input id="token" type="password" autocomplete="off" required placeholder="Operator token"><button class="button" type="submit">UNLOCK</button></form><p id="auth-error" class="form-error" role="alert"></p><p class="fineprint">Token is set in your local secrets.h. Kept only in this browser tab.</p></section>
-          <button id="disconnect" class="text-button" type="button">LOCK CONTROLS</button>
         </section>
         <aside class="system-panel" aria-labelledby="system-title"><div class="section-top"><h2 id="system-title">CONNECTION / LOG</h2></div>
           <dl class="readout">
@@ -84,8 +82,6 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
   </div>
   <script>
 const $ = id => document.getElementById(id);
-const tokenKey = 'spiderlamp.operatorToken';
-let token = sessionStorage.getItem(tokenKey) || '';
 let polling = false;
 let controlsInitialized = false;
 let brightnessDirty = false;
@@ -107,19 +103,13 @@ const modeNames = {
 
 async function api(path, options = {}) {
   const headers = options.method === 'POST'
-    ? { 'Content-Type': 'application/json', 'X-Operator-Token': token }
+    ? { 'Content-Type': 'application/json' }
     : {};
   const response = await fetch(path, { ...options, headers, cache: 'no-store', signal: options.signal || AbortSignal.timeout(5000) });
   let result = {};
   try { result = await response.json(); } catch { /* Show HTTP status below. */ }
-  if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Invalid operator token.' : result.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
   return result;
-}
-
-function setAccess() {
-  $('auth-panel').hidden = !!token;
-  $('dashboard').hidden = false;
-  $('disconnect').hidden = !token;
 }
 
 function relativeTime(ms, now) {
@@ -240,15 +230,6 @@ async function poll() {
   } finally { polling = false; }
 }
 
-$('auth-form').addEventListener('submit', event => {
-  event.preventDefault();
-  token = $('token').value.trim();
-  sessionStorage.setItem(tokenKey, token);
-  $('token').value = '';
-  $('auth-error').textContent = '';
-  setAccess();
-});
-
 $('brightness').addEventListener('input', () => {
   brightnessDirty = true;
   $('brightness-value').textContent = `${$('brightness').value}%`;
@@ -256,7 +237,6 @@ $('brightness').addEventListener('input', () => {
 
 async function sendCommand(mode) {
   if (mode !== 'music') stopMusic();
-  if (!token) { $('auth-error').textContent = 'Unlock controls to send commands.'; $('auth-panel').scrollIntoView(); return; }
   const command = {
     mode,
     colorA: $('color-a').value,
@@ -278,10 +258,6 @@ async function sendCommand(mode) {
 
 function handleWriteError(error) {
   $('command-message').textContent = error.message;
-  if (error.message === 'Invalid operator token.') {
-    token = ''; sessionStorage.removeItem(tokenKey); setAccess();
-    $('auth-error').textContent = 'Invalid operator token. Try again.';
-  }
 }
 
 $('command-form').addEventListener('submit', event => {
@@ -291,7 +267,6 @@ $('command-form').addEventListener('submit', event => {
 $('identify').addEventListener('click', () => sendCommand('identify'));
 
 async function startTest(human, bot) {
-  if (!token) { $('auth-error').textContent = 'Unlock controls to start a test.'; $('auth-panel').scrollIntoView(); return; }
   try {
     await api('/api/test/counts', { method: 'POST', body: JSON.stringify({ human, bot }) });
     await poll();
@@ -299,7 +274,6 @@ async function startTest(human, bot) {
 }
 $('test-human').addEventListener('click', () => startTest(20, 0));
 $('test-bot').addEventListener('click', () => startTest(0, 20));
-$('disconnect').addEventListener('click', () => { stopMusic(); token = ''; sessionStorage.removeItem(tokenKey); setAccess(); });
 
 let musicCapture = null;
 let micStarting = false;
@@ -321,7 +295,6 @@ function stopMusic(message = 'Mic off. Lamps fade when sound updates stop.') {
 
 async function startMusic() {
   if (micStarting || musicCapture) return;
-  if (!token) { $('mic-status').textContent = 'Unlock controls first.'; return; }
   if ($('requested-mode').textContent !== modeNames.music) { $('mic-status').textContent = 'Select Music and LOAD EFFECT first.'; return; }
   if (!globalThis.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     $('mic-status').textContent = 'Open http://localhost:4174 using npm run music on your computer. Browsers block the mic on the Feather HTTP address.';
@@ -380,7 +353,6 @@ if (typeof globalThis.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic('Mic stopped: tab hidden.'); });
 }
 
-setAccess();
 poll();
 setInterval(poll, 1_000);
 

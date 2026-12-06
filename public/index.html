@@ -46,8 +46,6 @@
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
           <section class="auth-panel" aria-labelledby="music-title"><h3 id="music-title">MUSIC / MIC INPUT</h3><p class="fineprint">Load Music, then start the mic. Keep this tab open and visible. Only three sound levels go to the lamps; audio stays in this browser.</p><button id="mic-start" class="button" type="button">START MIC</button> <button id="mic-stop" class="button" type="button" disabled>STOP MIC</button><p id="mic-status" class="fineprint" role="status">Mic off. Use the localhost launcher for microphone access.</p><label for="mic-gain" class="fineprint">SENSITIVITY <input id="mic-gain" type="range" min="0.5" max="5" step="0.1" value="2"></label><p id="mic-levels" class="fineprint">BASS 0 / MID 0 / HIGH 0</p></section>
-          <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title"><h3 id="auth-title">UNLOCK LOCAL CONTROLS</h3><form id="auth-form"><label class="sr-only" for="token">Operator token</label><input id="token" type="password" autocomplete="off" required placeholder="Operator token"><button class="button" type="submit">UNLOCK</button></form><p id="auth-error" class="form-error" role="alert"></p><p class="fineprint">Token is set in your local secrets.h. Kept only in this browser tab.</p></section>
-          <button id="disconnect" class="text-button" type="button">LOCK CONTROLS</button>
         </section>
         <aside class="system-panel" aria-labelledby="system-title"><div class="section-top"><h2 id="system-title">CONNECTION / LOG</h2></div>
           <dl class="readout">

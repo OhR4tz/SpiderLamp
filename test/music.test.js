@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { createMusicServer } from '../tools/music-local.mjs';
 
-test('localhost bridge forwards authenticated levels and rejects foreign origins and routes', async t => {
+test('localhost bridge forwards unlocked levels and rejects foreign origins and routes', async t => {
   const received = [];
   const device = http.createServer(async (req, res) => {
     let body = '';
@@ -22,9 +22,9 @@ test('localhost bridge forwards authenticated levels and rejects foreign origins
   const page = await fetch(base);
   assert.match(await page.text(), /name="mode" value="music"/);
   const levels = JSON.stringify({ bass: 0.8, mid: 0.4, high: 0.1 });
-  const result = await fetch(`${base}/api/audio`, { method: 'POST', headers: { 'X-Operator-Token': 'test-only', Origin: base }, body: levels });
+  const result = await fetch(`${base}/api/audio`, { method: 'POST', headers: { Origin: base }, body: levels });
   assert.equal(result.status, 200);
-  assert.deepEqual(received[0], { url: '/api/audio', token: 'test-only', body: levels });
+  assert.deepEqual(received[0], { url: '/api/audio', token: undefined, body: levels });
   assert.equal((await fetch(`${base}/api/audio`, { method: 'POST', headers: { Origin: 'https://example.org' }, body: levels })).status, 403);
   assert.equal((await fetch(`${base}/api/audio`, { method: 'POST', body: 'x'.repeat(1025) })).status, 413);
   assert.equal((await fetch(`${base}/secrets.h`)).status, 404);
@@ -53,7 +53,6 @@ test('browser sends bounded bands without mode commands and releases mic on stop
   }
   const context = {
     document: { hidden: false, getElementById: element, querySelector: () => ({ value: 'music' }) },
-    sessionStorage: { getItem: () => 'test-only', setItem() {}, removeItem() {} },
     isSecureContext: true, AudioContext, Uint8Array, AbortSignal,
     navigator: { mediaDevices: { async getUserMedia() {
       if (denied) throw new Error('Permission denied');
@@ -76,7 +75,7 @@ test('browser sends bounded bands without mode commands and releases mic on stop
   const bands = JSON.parse(calls[0].options.body);
   assert.deepEqual(Object.keys(bands), ['bass', 'mid', 'high']);
   for (const value of Object.values(bands)) assert.ok(value >= 0 && value <= 1);
-  assert.equal(calls[0].options.headers['X-Operator-Token'], 'test-only');
+  assert.equal(calls[0].options.headers['X-Operator-Token'], undefined);
   assert.match(element('mic-status').textContent, /MIC LIVE/);
   context.stopMusic();
   assert.equal(stopped, 1); assert.equal(closed, 1);
