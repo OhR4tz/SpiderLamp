@@ -226,8 +226,9 @@ void handleButton(uint32_t now) {
         case Mode::NeonElevator: next = Mode::CenterBloom; break;
         case Mode::CenterBloom: next = Mode::BrokenSignal; break;
         case Mode::BrokenSignal: next = Mode::WarehouseSparks; break;
-        case Mode::WarehouseSparks: next = Mode::Wikipedia; break;
-        default: break;  // Website-only modes return to the live feed.
+        case Mode::WarehouseSparks: next = Mode::Fade; break;
+        case Mode::Fade: next = Mode::Wikipedia; break;
+        default: break;  // Identify returns to the live feed.
       }
       enterMode(next, now);
       publishSelection();
