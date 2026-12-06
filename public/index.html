@@ -35,16 +35,13 @@
               <label class="mode-option wiki"><input type="radio" name="mode" value="wikipedia" checked><span><strong>WIKIPEDIA</strong><small>Independent human + bot comets</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="stack"><span><strong>STACK</strong><small>Beat-built blocks / cascading drain</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="elevator"><span><strong>RATCHET</strong><small>132 BPM / interlocking teeth</small></span></label>
-              <label class="mode-option"><input type="radio" name="mode" value="aurora"><span><strong>REDLINE</strong><small>Saturated red / shutters + bass swells</small></span></label>
               <label class="mode-option"><input type="radio" name="mode" value="bloom"><span><strong>ACID SCAN</strong><small>Opposing beams / colored trails</small></span></label>
-              <label class="mode-option wiki"><input type="radio" name="mode" value="cycle"><span><strong>COLOR CYCLE</strong><small>Uniform RGB / 8s steady + 2s crossfade / flicker check</small></span></label>
-              <label class="mode-option utility"><input type="radio" name="mode" value="solid"><span><strong>SOLID</strong><small>Fixed A + B colors</small></span></label>
               <label class="mode-option utility"><input type="radio" name="mode" value="fade"><span><strong>FADE</strong><small>Slow A / B crossfade</small></span></label>
             </fieldset>
             <div class="brightness-head"><label for="brightness">LAMP LEVEL</label><output id="brightness-value">12%</output></div>
             <input id="brightness" type="range" min="1" max="25" step="1" value="12"><div class="range-ends"><span>1% / LOW</span><span>25% / LIMIT</span></div>
             <div class="colors"><label for="color-a">A / HUMAN<input id="color-a" type="color" value="#ff9a24"></label><label for="color-b">B / BOT<input id="color-b" type="color" value="#9b59ff"></label></div>
-            <p class="control-note">A/B colors apply to Wikipedia, Solid and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects; hold to ride the brightness.</p>
+            <p class="control-note">A/B colors apply to Wikipedia and Fade. The other patterns use their own palettes. Tap the physical button to cycle effects; hold to ride the brightness.</p>
             <button class="button load" type="submit">LOAD EFFECT</button><p id="command-message" class="form-message" role="status"></p>
           </form>
           <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title"><h3 id="auth-title">UNLOCK LOCAL CONTROLS</h3><form id="auth-form"><label class="sr-only" for="token">Operator token</label><input id="token" type="password" autocomplete="off" required placeholder="Operator token"><button class="button" type="submit">UNLOCK</button></form><p id="auth-error" class="form-error" role="alert"></p><p class="fineprint">Token is set in your local secrets.h. Kept only in this browser tab.</p></section>

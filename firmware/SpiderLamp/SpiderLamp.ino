@@ -30,8 +30,7 @@ constexpr size_t kMaxEvent = 6144;
 constexpr uint8_t kMaxComets = 12;
 
 enum class Mode : uint8_t {
-  Wikipedia, Solid, Fade, Identify, ColorStack, NeonElevator,
-  Redline, CenterBloom, ColorCycle
+  Wikipedia, Fade, Identify, ColorStack, NeonElevator, CenterBloom
 };
 
 struct Color { uint8_t r, g, b; };
@@ -104,14 +103,11 @@ struct TestState {
 const char *modeName(Mode mode) {
   switch (mode) {
     case Mode::Wikipedia: return "wikipedia";
-    case Mode::Solid: return "solid";
     case Mode::Fade: return "fade";
     case Mode::Identify: return "identify";
     case Mode::ColorStack: return "stack";
     case Mode::NeonElevator: return "elevator";
-    case Mode::Redline: return "aurora";
     case Mode::CenterBloom: return "bloom";
-    case Mode::ColorCycle: return "cycle";
   }
   return "wikipedia";
 }
@@ -119,14 +115,11 @@ const char *modeName(Mode mode) {
 bool parseMode(const char *s, Mode &out) {
   if (!s) return false;
   if (!strcmp(s, "wikipedia")) out = Mode::Wikipedia;
-  else if (!strcmp(s, "solid")) out = Mode::Solid;
   else if (!strcmp(s, "fade")) out = Mode::Fade;
   else if (!strcmp(s, "identify")) out = Mode::Identify;
   else if (!strcmp(s, "stack")) out = Mode::ColorStack;
   else if (!strcmp(s, "elevator")) out = Mode::NeonElevator;
-  else if (!strcmp(s, "aurora")) out = Mode::Redline;
   else if (!strcmp(s, "bloom")) out = Mode::CenterBloom;
-  else if (!strcmp(s, "cycle")) out = Mode::ColorCycle;
   else return false;
   return true;
 }
@@ -225,10 +218,8 @@ void handleButton(uint32_t now) {
       switch (activeMode) {
         case Mode::Wikipedia: next = Mode::ColorStack; break;
         case Mode::ColorStack: next = Mode::NeonElevator; break;
-        case Mode::NeonElevator: next = Mode::Redline; break;
-        case Mode::Redline: next = Mode::CenterBloom; break;
-        case Mode::CenterBloom: next = Mode::ColorCycle; break;
-        case Mode::ColorCycle: next = Mode::Wikipedia; break;
+        case Mode::NeonElevator: next = Mode::CenterBloom; break;
+        case Mode::CenterBloom: next = Mode::Wikipedia; break;
         default: break;  // Website-only modes return to the live feed.
       }
       enterMode(next, now);
@@ -409,26 +400,6 @@ void renderNeonElevator(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed
   }
 }
 
-void renderRedline(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
-                   uint8_t channel) {
-  // REDLINE: saturated red only, with counter-moving shutters and bass swells.
-  // No pink/white cores, hue rotation, or hard on/off flashing.
-  uint64_t ticks = uint64_t(elapsed) * kEffectBpm;
-  float beat = (ticks % (60000ULL * 16)) / 60000.0f;
-  float phase = beat + channel * 0.5f;
-  float punch = powf(0.5f + 0.5f * cosf(2 * PI * phase), 3.0f);
-  float drive = beat * 0.25f * (channel ? -1.0f : 1.0f);
-  float center = 0.5f + 0.42f * sinf(2 * PI * (beat / 8 + channel * 0.5f));
-  for (uint16_t i = 0; i < kLedCount; ++i) {
-    float x = (i + 0.5f) / kLedCount;
-    float shutter = powf(0.5f + 0.5f * sinf(2 * PI * (x * 2 - drive)), 6.0f);
-    float distance = (x - center) / 0.16f;
-    float ribbon = expf(-distance * distance);
-    float level = 0.11f + 0.56f * shutter + 0.18f * ribbon + 0.12f * punch;
-    effectPixel(strip, i, reverse, {255, 0, 0}, level);
-  }
-}
-
 void renderCenterBloom(Adafruit_NeoPixel &strip, bool reverse, uint32_t elapsed,
                        uint8_t channel) {
   // ACID SCAN: opposing narrow beams, pale cores and long colored trails.
@@ -460,20 +431,6 @@ void render(uint32_t now, float dt, const PollData &data) {
     bool live = data.valid && now - data.receivedAt < 8000 && data.feedLive;
     updateChannel(channelA, stripA, activeA, live ? data.human : 0, live, false, now, dt);
     updateChannel(channelB, stripB, activeB, live ? data.bot : 0, live, true, now, dt);
-  } else if (activeMode == Mode::Solid) {
-    fillSolid(stripA, activeA, brightness);
-    fillSolid(stripB, activeB, brightness);
-  } else if (activeMode == Mode::ColorCycle) {
-    // Identical uniform fills on both lamps: 8 seconds steady, then a
-    // 2-second crossfade. No motion, blackout, pulse, or random variation.
-    static const Color colors[] = {{255, 0, 0}, {0, 255, 0}, {0, 0, 255}};
-    uint32_t elapsed = now - modeStarted;
-    uint8_t index = (elapsed / 10000) % 3;
-    float blend = constrain(((elapsed % 10000) - 8000.0f) / 2000.0f, 0.0f, 1.0f);
-    blend = blend * blend * (3.0f - 2.0f * blend);
-    Color color = mixColor(colors[index], colors[(index + 1) % 3], blend);
-    fillSolid(stripA, color, brightness);
-    fillSolid(stripB, color, brightness);
   } else if (activeMode == Mode::Fade) {
     float blend = 0.5f - 0.5f * cosf((now - modeStarted) * (2.0f * PI / 30000.0f));
     Color a = {uint8_t(activeA.r + (activeB.r - activeA.r) * blend),
@@ -492,10 +449,6 @@ void render(uint32_t now, float dt, const PollData &data) {
     uint32_t elapsed = now - modeStarted;
     renderNeonElevator(stripA, false, elapsed, 0);
     renderNeonElevator(stripB, false, elapsed, 1);
-  } else if (activeMode == Mode::Redline) {
-    uint32_t elapsed = now - modeStarted;
-    renderRedline(stripA, false, elapsed, 0);
-    renderRedline(stripB, false, elapsed, 1);
   } else if (activeMode == Mode::CenterBloom) {
     uint32_t elapsed = now - modeStarted;
     renderCenterBloom(stripA, false, elapsed, 0);

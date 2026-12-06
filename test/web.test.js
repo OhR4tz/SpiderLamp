@@ -7,10 +7,11 @@ test('generated firmware page has inline assets and runs script after its DOM', 
   const header = await readFile(new URL('../firmware/SpiderLamp/web_assets.h', import.meta.url), 'utf8');
   assert.match(header, /WEB_HTML\[\] PROGMEM/);
   assert.match(header, /<style>/);
+  for (const removed of ['solid', 'cycle', 'aurora']) assert.doesNotMatch(header, new RegExp('name="mode" value="'+removed+'"'));
   assert.doesNotMatch(header, /href="\/app\.css"|src="\/app\.js"/);
   assert.ok(header.indexOf('id="disconnect"') < header.indexOf("$('disconnect').addEventListener"));
   assert.ok(header.indexOf("$('disconnect').addEventListener") < header.indexOf('</body>'));
-  for (const mode of ['wikipedia', 'stack', 'elevator', 'aurora', 'bloom', 'cycle', 'solid', 'fade']) {
+  for (const mode of ['wikipedia', 'stack', 'elevator', 'bloom', 'fade']) {
     assert.match(header, new RegExp(`name="mode" value="${mode}"`));
   }
 });
@@ -119,15 +120,15 @@ test('local dashboard reads public state and authenticates writes without leakin
   await new Promise(setImmediate);
   assert.equal(element('command-status').textContent, 'Sent · awaiting lamp');
   state.command.id = 'button-2';
-  state.command.mode = 'solid';
+  state.command.mode = 'fade';
   intervalFn();
   await new Promise(setImmediate);
   assert.equal(element('command-status').textContent, 'Lamp mode changed');
-  assert.equal(element('requested-mode').textContent, 'Solid');
+  assert.equal(element('requested-mode').textContent, 'Slow fade');
 
   for (const [mode, label] of [
     ['stack', 'Color Stack'], ['elevator', 'Ratchet'],
-    ['aurora', 'Redline'], ['bloom', 'Acid Scan'], ['cycle', 'Color Cycle'], ['wikipedia', 'Live Wikipedia'],
+    ['bloom', 'Acid Scan'], ['wikipedia', 'Live Wikipedia'],
   ]) {
     radio.value = mode;
     element('command-form').listeners.submit({ preventDefault() {} });
