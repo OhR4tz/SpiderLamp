@@ -9,7 +9,7 @@ constexpr bool kOfflineDiagnostic = SPIDERLAMP_OFFLINE_DIAGNOSTIC != 0;
 
 // Data: controller -> sacrificial DIN -> sacrificial DOUT -> first DIN -> second DIN.
 // Power and ground remain parallel. Second DOUT is left disconnected.
-// Each output has one dark sacrificial pixel, then 134 lamp pixels / 67 mirrored positions.
+// Each output has one effect-mirroring sacrificial pixel, then 134 lamp pixels.
 constexpr uint16_t kLedCount = 67;
 constexpr uint16_t kPhysicalPixelCount = kLedCount * 2;
 constexpr uint16_t kLeadingPixelCount = 1;

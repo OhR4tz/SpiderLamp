@@ -110,6 +110,12 @@ void handleState() {
   doc["device"]["pixelsPerOutput"] = kOutputPixelCount;
   doc["device"]["leadingPixels"] = kLeadingPixelCount;
   doc["device"]["onboardPixelEnabled"] = false;
+  doc["device"]["ledDriver"] = "spi-dma";
+  doc["device"]["ledOutputReady"] = outputA.ready() && outputB.ready();
+  doc["device"]["ledFramesA"] = outputA.frames();
+  doc["device"]["ledFramesB"] = outputB.frames();
+  doc["device"]["ledErrorsA"] = outputA.errors();
+  doc["device"]["ledErrorsB"] = outputB.errors();
   doc["device"]["secondStripReversed"] = kReverseSecondStrip;
   doc["device"]["effectBpm"] = kEffectBpm;
   sendJson(200, doc);

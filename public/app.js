@@ -79,6 +79,10 @@ function render(data) {
   $('parse-errors').textContent = data.feed.parseErrors ?? '—';
   $('last-error').textContent = data.feed.lastError || 'None reported';
   const device = data.device || {};
+  $('led-driver').textContent = device.ledDriver === 'spi-dma' ? 'SPI / DMA' : device.ledDriver || '—';
+  $('led-output').textContent = device.ledOutputReady === true ? 'Ready' : device.ledOutputReady === false ? 'Initialization failed' : '—';
+  $('led-frames').textContent = typeof device.ledFramesA === 'number' && typeof device.ledFramesB === 'number' ? `${device.ledFramesA} / ${device.ledFramesB}` : '—';
+  $('led-errors').textContent = typeof device.ledErrorsA === 'number' && typeof device.ledErrorsB === 'number' ? `${device.ledErrorsA} / ${device.ledErrorsB}` : '—';
   $('wifi-name').textContent = device.wifiConnected ? device.network || 'Connected' : 'Disconnected';
   $('wifi-signal').textContent = device.wifiConnected && typeof device.rssi === 'number' ? `${device.rssi} dBm` : '—';
   $('device-ip').textContent = device.ip || '—';
@@ -136,7 +140,7 @@ async function poll() {
     $('api-state').textContent = 'Controller offline';
     $('http-status').textContent = '—';
     $('last-error').textContent = 'Cannot reach the controller. Check local Wi-Fi.';
-    for (const id of ['wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
+    for (const id of ['led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
     for (const kind of ['human', 'bot']) {
       $(`${kind}-count`).textContent = '—';
       $(`${kind}-glow`).style.setProperty('--intensity', '0.08');

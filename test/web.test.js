@@ -49,7 +49,9 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
     command: { id: 'abcdefab-1234-1234-1234-123456789abc', mode: 'wikipedia', colorA: '#FF9A24', colorB: '#9B59FF', brightness: 0.12 },
     testing: { active: false },
     device: { wifiConnected: true, network: 'test-network', ip: '192.0.2.10',
-      rssi: -48, clockSynchronized: true, uptimeMs: 120000 },
+      rssi: -48, clockSynchronized: true, uptimeMs: 120000,
+      ledDriver: 'spi-dma', ledOutputReady: true, ledFramesA: 122, ledFramesB: 122,
+      ledErrorsA: 0, ledErrorsB: 0 },
   };
   const context = {
     document: { getElementById: element, querySelector: () => radio },
@@ -72,6 +74,18 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   assert.equal(element('http-status').textContent, 503);
   assert.equal(element('wifi-name').textContent, 'test-network');
   assert.equal(element('events-seen').textContent, 1030);
+  assert.equal(element('led-driver').textContent, 'SPI / DMA');
+  assert.equal(element('led-output').textContent, 'Ready');
+  assert.equal(element('led-frames').textContent, '122 / 122');
+  assert.equal(element('led-errors').textContent, '0 / 0');
+  state.device.ledOutputReady = false;
+  state.device.ledErrorsA = 1;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('led-output').textContent, 'Initialization failed');
+  assert.equal(element('led-errors').textContent, '1 / 0');
+  state.device.ledOutputReady = true;
+  state.device.ledErrorsA = 0;
   assert.equal(element('last-error').textContent, 'Stream HTTP response rejected');
   state.feed.connected = true;
   state.feed.stale = false;
@@ -200,4 +214,6 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   assert.equal(element('http-status').textContent, '—');
   assert.equal(element('human-count').textContent, '—');
   assert.equal(element('wifi-name').textContent, '—');
+  assert.equal(element('led-output').textContent, '—');
+  assert.equal(element('led-errors').textContent, '—');
 });

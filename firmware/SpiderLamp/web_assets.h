@@ -70,11 +70,15 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
             <div><dt>Qualifying edits</dt><dd id="qualified-count">?</dd></div>
             <div><dt>Parse / size errors</dt><dd id="parse-errors">?</dd></div>
             <div><dt>Current lamp level</dt><dd id="lamp-brightness">?</dd></div>
+            <div><dt>LED driver</dt><dd id="led-driver">?</dd></div>
+            <div><dt>LED outputs</dt><dd id="led-output">?</dd></div>
+            <div><dt>Frames A / B</dt><dd id="led-frames">?</dd></div>
+            <div><dt>Output errors A / B</dt><dd id="led-errors">?</dd></div>
             <div><dt>Command revision</dt><dd id="applied-mode">?</dd></div>
           </dl>
           <div class="last-error"><span>LAST STREAM ERROR</span><p id="last-error">None reported</p></div>
           <p class="filter-note">FILTER / article edits only<br>type=edit ? namespace=0 ? Wikipedia domains<br>Human = not flagged as a bot.</p>
-          <details class="service"><summary>SERVICE / CHECKS</summary><p>67 pixels per side / 134 per lamp, plus one dark sacrificial pixel: 135 per output. Data goes sacrificial DIN / sacrificial DOUT / first DIN / first DOUT / second DIN. Power and ground stay parallel. Second DOUT stays disconnected. The onboard NeoPixel is disabled.</p><div class="service-buttons"><button id="identify" class="button" type="button">IDENTIFY A / B</button><button id="test-human" class="button" type="button">TEST HUMAN</button><button id="test-bot" class="button" type="button">TEST BOT</button></div><p>Count tests replace live counts for 20 seconds. Select Wikipedia first.</p></details>
+          <details class="service"><summary>SERVICE / CHECKS</summary><p>67 pixels per side / 134 per lamp, plus one effect-mirroring sacrificial pixel: 135 per output. Data goes sacrificial DIN / sacrificial DOUT / first DIN / first DOUT / second DIN. Power and ground stay parallel. Second DOUT stays disconnected. The onboard NeoPixel is disabled.</p><div class="service-buttons"><button id="identify" class="button" type="button">IDENTIFY A / B</button><button id="test-human" class="button" type="button">TEST HUMAN</button><button id="test-bot" class="button" type="button">TEST BOT</button></div><p>Count tests replace live counts for 20 seconds. Select Wikipedia first.</p></details>
         </aside>
       </div>
     </main>
@@ -161,6 +165,10 @@ function render(data) {
   $('parse-errors').textContent = data.feed.parseErrors ?? '—';
   $('last-error').textContent = data.feed.lastError || 'None reported';
   const device = data.device || {};
+  $('led-driver').textContent = device.ledDriver === 'spi-dma' ? 'SPI / DMA' : device.ledDriver || '—';
+  $('led-output').textContent = device.ledOutputReady === true ? 'Ready' : device.ledOutputReady === false ? 'Initialization failed' : '—';
+  $('led-frames').textContent = typeof device.ledFramesA === 'number' && typeof device.ledFramesB === 'number' ? `${device.ledFramesA} / ${device.ledFramesB}` : '—';
+  $('led-errors').textContent = typeof device.ledErrorsA === 'number' && typeof device.ledErrorsB === 'number' ? `${device.ledErrorsA} / ${device.ledErrorsB}` : '—';
   $('wifi-name').textContent = device.wifiConnected ? device.network || 'Connected' : 'Disconnected';
   $('wifi-signal').textContent = device.wifiConnected && typeof device.rssi === 'number' ? `${device.rssi} dBm` : '—';
   $('device-ip').textContent = device.ip || '—';
@@ -218,7 +226,7 @@ async function poll() {
     $('api-state').textContent = 'Controller offline';
     $('http-status').textContent = '—';
     $('last-error').textContent = 'Cannot reach the controller. Check local Wi-Fi.';
-    for (const id of ['wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
+    for (const id of ['led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
     for (const kind of ['human', 'bot']) {
       $(`${kind}-count`).textContent = '—';
       $(`${kind}-glow`).style.setProperty('--intensity', '0.08');

@@ -9,6 +9,7 @@
 #include <time.h>
 #include <math.h>
 #include "hardware_config.h"
+#include "spi_led_output.h"
 #include "wikimedia_ca.h"
 #include "web_assets.h"
 
@@ -72,6 +73,7 @@ struct PollData {
 
 Adafruit_NeoPixel stripA(kOutputPixelCount, kPinA, NEO_GRB + NEO_KHZ800);
 Adafruit_NeoPixel stripB(kOutputPixelCount, kPinB, NEO_GRB + NEO_KHZ800);
+SpiLedOutput outputA(SPI2_HOST), outputB(SPI3_HOST);
 SemaphoreHandle_t mailboxMutex;
 SemaphoreHandle_t selectionMutex;
 SemaphoreHandle_t wifiReady;
@@ -573,11 +575,11 @@ void render(uint32_t now, float dt, const PollData &data) {
     stripB.setPixelColor(kLeadingPixelCount + kLedCount + i, stripB.getPixelColor(kLeadingPixelCount + source));
   }
   for (uint16_t i = 0; i < kLeadingPixelCount; ++i) {
-    stripA.setPixelColor(i, 0);
-    stripB.setPixelColor(i, 0);
+    stripA.setPixelColor(i, stripA.getPixelColor(kLeadingPixelCount));
+    stripB.setPixelColor(i, stripB.getPixelColor(kLeadingPixelCount));
   }
-  stripA.show();
-  stripB.show();
+  outputA.show(stripA);
+  outputB.show(stripB);
 }
 
 
@@ -594,7 +596,9 @@ void setup() {
   pinMode(kButtonPin, INPUT_PULLUP);
   stripA.begin(); stripB.begin();
   stripA.clear(); stripB.clear();
-  stripA.show(); stripB.show();
+  outputA.begin(kPinA);
+  outputB.begin(kPinB);
+  outputA.show(stripA); outputB.show(stripB);
   prefs.begin("spiderlamp", false);
   restoreSelection();
   enterMode(kOfflineDiagnostic ? Mode::BrokenSignal : Mode::Wikipedia, millis());
