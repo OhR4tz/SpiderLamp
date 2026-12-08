@@ -70,9 +70,8 @@ struct PollData {
   float brightness = 0.12f;
 };
 
-Adafruit_NeoPixel stripA(kPhysicalPixelCount, kPinA, NEO_GRB + NEO_KHZ800);
-Adafruit_NeoPixel stripB(kPhysicalPixelCount, kPinB, NEO_GRB + NEO_KHZ800);
-Adafruit_NeoPixel onboardPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel stripA(kOutputPixelCount, kPinA, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel stripB(kOutputPixelCount, kPinB, NEO_GRB + NEO_KHZ800);
 SemaphoreHandle_t mailboxMutex;
 SemaphoreHandle_t selectionMutex;
 SemaphoreHandle_t wifiReady;
@@ -260,17 +259,7 @@ uint8_t scale8(uint8_t base, float level) {
 
 void fillSolid(Adafruit_NeoPixel &strip, Color color, float level) {
   uint32_t packed = strip.Color(scale8(color.r, level), scale8(color.g, level), scale8(color.b, level));
-  strip.fill(packed);
-}
-
-void updateOnboardPixel(uint32_t now) {
-  const uint16_t hue = uint32_t(now % kOnboardCycleMs) * 65536UL / kOnboardCycleMs;
-  uint32_t color = onboardPixel.ColorHSV(hue, 255, kOnboardBrightness);
-  static uint32_t previous = UINT32_MAX;
-  if (color == previous) return;
-  previous = color;
-  onboardPixel.setPixelColor(0, color);
-  onboardPixel.show();
+  strip.fill(packed, kLeadingPixelCount, kPhysicalPixelCount);
 }
 
 float activityLevel(uint16_t count) {
@@ -316,7 +305,7 @@ void updateChannel(Channel &channel, Adafruit_NeoPixel &strip, Color color,
     }
     float perLed = brightness * channel.gain * (1.0f - expf(-level));
     uint16_t physical = reverse ? kLedCount - 1 - i : i;
-    strip.setPixelColor(physical, scale8(color.r, perLed), scale8(color.g, perLed), scale8(color.b, perLed));
+    strip.setPixelColor(kLeadingPixelCount + physical, scale8(color.r, perLed), scale8(color.g, perLed), scale8(color.b, perLed));
   }
 }
 
@@ -331,7 +320,7 @@ void effectPixel(Adafruit_NeoPixel &strip, uint16_t logical, bool reverse,
                  Color color, float strength) {
   uint16_t physical = reverse ? kLedCount - 1 - logical : logical;
   float level = brightness * constrain(strength, 0.0f, 1.0f);
-  strip.setPixelColor(physical, scale8(color.r, level),
+  strip.setPixelColor(kLeadingPixelCount + physical, scale8(color.r, level),
                       scale8(color.g, level), scale8(color.b, level));
 }
 
@@ -574,14 +563,18 @@ void render(uint32_t now, float dt, const PollData &data) {
     } else {
       stripA.clear(); stripB.clear();
       uint16_t position = ((elapsed - 1500) / 37) % kLedCount;
-      stripA.setPixelColor(position, stripA.Color(scale8(255, identifyLevel), 0, 0));
-      stripB.setPixelColor(kLedCount - 1 - position, stripB.Color(0, 0, scale8(255, identifyLevel)));
+      stripA.setPixelColor(kLeadingPixelCount + position, stripA.Color(scale8(255, identifyLevel), 0, 0));
+      stripB.setPixelColor(kLeadingPixelCount + kLedCount - 1 - position, stripB.Color(0, 0, scale8(255, identifyLevel)));
     }
   }
   for (uint16_t i = 0; i < kLedCount; ++i) {
     uint16_t source = kReverseSecondStrip ? kLedCount - 1 - i : i;
-    stripA.setPixelColor(kLedCount + i, stripA.getPixelColor(source));
-    stripB.setPixelColor(kLedCount + i, stripB.getPixelColor(source));
+    stripA.setPixelColor(kLeadingPixelCount + kLedCount + i, stripA.getPixelColor(kLeadingPixelCount + source));
+    stripB.setPixelColor(kLeadingPixelCount + kLedCount + i, stripB.getPixelColor(kLeadingPixelCount + source));
+  }
+  for (uint16_t i = 0; i < kLeadingPixelCount; ++i) {
+    stripA.setPixelColor(i, 0);
+    stripB.setPixelColor(i, 0);
   }
   stripA.show();
   stripB.show();
@@ -592,11 +585,11 @@ void render(uint32_t now, float dt, const PollData &data) {
 }  // namespace
 
 void setup() {
-  // Enable the Feather V2's onboard NeoPixel regulator before any Wi-Fi work.
+  // Keep the onboard NeoPixel data low and its regulator disabled.
+  pinMode(PIN_NEOPIXEL, OUTPUT);
+  digitalWrite(PIN_NEOPIXEL, LOW);
   pinMode(NEOPIXEL_I2C_POWER, OUTPUT);
-  digitalWrite(NEOPIXEL_I2C_POWER, HIGH);
-  onboardPixel.begin();
-  updateOnboardPixel(millis());
+  digitalWrite(NEOPIXEL_I2C_POWER, LOW);
   Serial.begin(115200);
   pinMode(kButtonPin, INPUT_PULLUP);
   stripA.begin(); stripB.begin();
@@ -622,7 +615,6 @@ void loop() {
   if (now - lastFrame < kFrameMs) { delay(1); return; }
   float dt = constrain((now - lastFrame) * 0.001f, 0.001f, 0.2f);
   lastFrame = now;
-  updateOnboardPixel(now);
   handleButton(now);
   static PollData data;  // A busy mailbox must not blank one animation frame.
   TestState test;

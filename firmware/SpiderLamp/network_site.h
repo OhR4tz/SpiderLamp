@@ -107,6 +107,9 @@ void handleState() {
   doc["device"]["freeHeap"] = ESP.getFreeHeap();
   doc["device"]["pixelsPerSide"] = kLedCount;
   doc["device"]["pixelsPerLamp"] = kPhysicalPixelCount;
+  doc["device"]["pixelsPerOutput"] = kOutputPixelCount;
+  doc["device"]["leadingPixels"] = kLeadingPixelCount;
+  doc["device"]["onboardPixelEnabled"] = false;
   doc["device"]["secondStripReversed"] = kReverseSecondStrip;
   doc["device"]["effectBpm"] = kEffectBpm;
   sendJson(200, doc);
