@@ -30,8 +30,8 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
         <p class="endpoint" id="api-url">https://stream.wikimedia.org/v2/stream/recentchange</p>
         <div id="test-banner" class="test-banner" role="status" hidden>SIMULATED COUNTS / TEST ENDS AUTOMATICALLY</div>
         <div class="channels">
-          <article class="channel human"><div class="channel-name"><h3>HUMAN</h3><span>A / AMBER</span></div><strong id="human-count" class="count">?</strong><div class="meter"><div id="human-glow" class="level"></div></div><span class="metric-label" id="window-label">EDITS / LAST 5 SECONDS</span><a id="human-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
-          <article class="channel bot"><div class="channel-name"><h3>BOT</h3><span>B / VIOLET</span></div><strong id="bot-count" class="count">?</strong><div class="meter"><div id="bot-glow" class="level"></div></div><span class="metric-label">EDITS / LAST 5 SECONDS</span><a id="bot-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
+          <article class="channel human"><div class="channel-name"><h3>HUMAN</h3><span>A / AMBER</span></div><strong id="human-count" class="count">?</strong><div class="meter"><div id="human-glow" class="level"></div></div><span class="metric-label" id="window-label">EDITS RECEIVED / LAST 5 SECONDS</span><a id="human-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
+          <article class="channel bot"><div class="channel-name"><h3>BOT</h3><span>B / VIOLET</span></div><strong id="bot-count" class="count">?</strong><div class="meter"><div id="bot-glow" class="level"></div></div><span class="metric-label">EDITS RECEIVED / LAST 5 SECONDS</span><a id="bot-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
         </div>
         <div class="connection-strip"><span>STREAM <strong id="stream-detail">Checking</strong></span><span>LAST SIGNAL <strong id="feed-time">?</strong></span><span>HTTP <strong id="http-status">?</strong></span></div>
       </section>
@@ -68,6 +68,8 @@ static const char WEB_HTML[] PROGMEM = R"SPIDERLAMP_HTML(<!doctype html>
             <div><dt>Stream reconnects</dt><dd id="reconnect-count">?</dd></div>
             <div><dt>Events received</dt><dd id="events-seen">?</dd></div>
             <div><dt>Qualifying edits</dt><dd id="qualified-count">?</dd></div>
+            <div><dt>Source event age</dt><dd id="source-age">?</dd></div>
+            <div><dt>Old edits discarded</dt><dd id="stale-edits">?</dd></div>
             <div><dt>Parse / size errors</dt><dd id="parse-errors">?</dd></div>
             <div><dt>Current lamp level</dt><dd id="lamp-brightness">?</dd></div>
             <div><dt>LED driver</dt><dd id="led-driver">?</dd></div>
@@ -148,8 +150,8 @@ function render(data) {
   }
   const isTest = !!data.testing?.active;
   const status = $('feed-status');
-  const feedText = isTest ? 'Test counts active' : !data.feed.connected ? 'Feed disconnected' : data.feed.stale ? 'Feed quiet / stale' : 'Stream connected';
-  status.className = `status-pill ${isTest ? 'warn' : !data.feed.connected ? 'error' : data.feed.stale ? 'warn' : ''}`;
+  const feedText = isTest ? 'Test counts active' : !data.feed.connected ? 'Feed disconnected' : data.feed.status === 'catching-up' ? 'Stream behind / catching up' : data.feed.status === 'delayed' ? 'Stream delayed' : data.feed.stale ? 'Feed quiet / stale' : 'Stream connected';
+  status.className = `status-pill ${isTest ? 'warn' : !data.feed.connected ? 'error' : data.feed.stale || data.feed.status === 'delayed' ? 'warn' : ''}`;
   status.lastChild.textContent = feedText;
   $('test-banner').hidden = !isTest;
   $('stream-detail').textContent = data.feed.connected ? (data.feed.stale ? 'Connected, no recent signal' : 'Connected') : 'Disconnected';
@@ -162,6 +164,8 @@ function render(data) {
   $('reconnect-count').textContent = data.feed.reconnects ?? '—';
   $('events-seen').textContent = data.feed.eventsReceived ?? '—';
   $('qualified-count').textContent = data.feed.qualifyingEvents ?? '—';
+  $('source-age').textContent = typeof data.feed.sourceAgeMs === 'number' ? `${(data.feed.sourceAgeMs / 1000).toFixed(1)}s` : '—';
+  $('stale-edits').textContent = data.feed.staleEdits ?? '—';
   $('parse-errors').textContent = data.feed.parseErrors ?? '—';
   $('last-error').textContent = data.feed.lastError || 'None reported';
   const device = data.device || {};
@@ -174,7 +178,7 @@ function render(data) {
   $('device-ip').textContent = device.ip || '—';
   $('clock-state').textContent = device.clockSynchronized ? 'Synchronized / TLS ready' : 'Waiting for network time';
   $('device-uptime').textContent = typeof device.uptimeMs === 'number' ? `${Math.floor(device.uptimeMs / 3600000)}h ${Math.floor(device.uptimeMs / 60000) % 60}m` : '—';
-  $('window-label').textContent = isTest ? 'Simulated counts · ends automatically' : 'Edits in the last 5 seconds';
+  $('window-label').textContent = isTest ? 'Simulated counts · ends automatically' : 'Edits received in the last 5 seconds';
   for (const kind of ['human', 'bot']) {
     const count = data.activity[kind];
     $(`${kind}-count`).textContent = count;
@@ -226,7 +230,7 @@ async function poll() {
     $('api-state').textContent = 'Controller offline';
     $('http-status').textContent = '—';
     $('last-error').textContent = 'Cannot reach the controller. Check local Wi-Fi.';
-    for (const id of ['led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
+    for (const id of ['source-age', 'stale-edits', 'led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
     for (const kind of ['human', 'bot']) {
       $(`${kind}-count`).textContent = '—';
       $(`${kind}-glow`).style.setProperty('--intensity', '0.08');

@@ -10,6 +10,8 @@ After flashing a normal build, verify the API/page reports `spi-dma`, both outpu
 
 ## Automated
 
+For live-stream validation, compare source-event age with incoming-byte age; an open TCP/TLS stream alone must not be treated as proof of current edit activity. Poll long enough to see qualifying edit totals and article titles advance over several minutes. The rolling count is based on arrivals over five seconds. A source event exactly 15 seconds old, older, or more than one second in the future is rejected. Delivery delay from 5 to under 15 seconds shows a warning while counts still animate. Persistent source lag of 15 seconds or more must cause a reconnect after ten seconds. Include a busy stream, split TLS chunks, oversized events, and a quiet/disconnected stream in hardware acceptance checks. Do not widen the acceptance limit indefinitely or relabel old article timestamps as current.
+
 From the repository root, with Node 24 or newer:
 
 ```text

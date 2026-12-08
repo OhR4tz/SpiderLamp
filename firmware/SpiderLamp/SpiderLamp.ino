@@ -23,6 +23,7 @@
 namespace {
 constexpr uint32_t kFrameMs = 33;
 constexpr uint32_t kWindowMs = 5000;
+constexpr uint32_t kMaxSourceAgeMs = 15000; // Delivery tolerance; window remains 5 s.
 constexpr uint32_t kConnectMs = 10000;
 constexpr uint32_t kReconnectMs = 5000;
 constexpr uint32_t kStreamIdleMs = 45000;
@@ -54,6 +55,8 @@ struct PollData {
   uint32_t eventsReceived = 0;
   uint32_t qualifyingEvents = 0;
   uint32_t parseErrors = 0;
+  uint32_t staleEdits = 0;
+  uint64_t newestSourceTimeMs = 0;
   uint32_t lastByteAt = 0;
   char status[24] = "starting";
   char lastError[80] = {};

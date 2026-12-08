@@ -62,8 +62,8 @@ function render(data) {
   }
   const isTest = !!data.testing?.active;
   const status = $('feed-status');
-  const feedText = isTest ? 'Test counts active' : !data.feed.connected ? 'Feed disconnected' : data.feed.stale ? 'Feed quiet / stale' : 'Stream connected';
-  status.className = `status-pill ${isTest ? 'warn' : !data.feed.connected ? 'error' : data.feed.stale ? 'warn' : ''}`;
+  const feedText = isTest ? 'Test counts active' : !data.feed.connected ? 'Feed disconnected' : data.feed.status === 'catching-up' ? 'Stream behind / catching up' : data.feed.status === 'delayed' ? 'Stream delayed' : data.feed.stale ? 'Feed quiet / stale' : 'Stream connected';
+  status.className = `status-pill ${isTest ? 'warn' : !data.feed.connected ? 'error' : data.feed.stale || data.feed.status === 'delayed' ? 'warn' : ''}`;
   status.lastChild.textContent = feedText;
   $('test-banner').hidden = !isTest;
   $('stream-detail').textContent = data.feed.connected ? (data.feed.stale ? 'Connected, no recent signal' : 'Connected') : 'Disconnected';
@@ -76,6 +76,8 @@ function render(data) {
   $('reconnect-count').textContent = data.feed.reconnects ?? '—';
   $('events-seen').textContent = data.feed.eventsReceived ?? '—';
   $('qualified-count').textContent = data.feed.qualifyingEvents ?? '—';
+  $('source-age').textContent = typeof data.feed.sourceAgeMs === 'number' ? `${(data.feed.sourceAgeMs / 1000).toFixed(1)}s` : '—';
+  $('stale-edits').textContent = data.feed.staleEdits ?? '—';
   $('parse-errors').textContent = data.feed.parseErrors ?? '—';
   $('last-error').textContent = data.feed.lastError || 'None reported';
   const device = data.device || {};
@@ -88,7 +90,7 @@ function render(data) {
   $('device-ip').textContent = device.ip || '—';
   $('clock-state').textContent = device.clockSynchronized ? 'Synchronized / TLS ready' : 'Waiting for network time';
   $('device-uptime').textContent = typeof device.uptimeMs === 'number' ? `${Math.floor(device.uptimeMs / 3600000)}h ${Math.floor(device.uptimeMs / 60000) % 60}m` : '—';
-  $('window-label').textContent = isTest ? 'Simulated counts · ends automatically' : 'Edits in the last 5 seconds';
+  $('window-label').textContent = isTest ? 'Simulated counts · ends automatically' : 'Edits received in the last 5 seconds';
   for (const kind of ['human', 'bot']) {
     const count = data.activity[kind];
     $(`${kind}-count`).textContent = count;
@@ -140,7 +142,7 @@ async function poll() {
     $('api-state').textContent = 'Controller offline';
     $('http-status').textContent = '—';
     $('last-error').textContent = 'Cannot reach the controller. Check local Wi-Fi.';
-    for (const id of ['led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
+    for (const id of ['source-age', 'stale-edits', 'led-driver', 'led-output', 'led-frames', 'led-errors', 'wifi-name', 'wifi-signal', 'device-ip', 'clock-state', 'device-uptime', 'reconnect-count', 'events-seen', 'qualified-count', 'parse-errors', 'lamp-brightness', 'requested-mode']) $(id).textContent = '—';
     for (const kind of ['human', 'bot']) {
       $(`${kind}-count`).textContent = '—';
       $(`${kind}-glow`).style.setProperty('--intensity', '0.08');

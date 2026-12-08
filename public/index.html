@@ -19,8 +19,8 @@
         <p class="endpoint" id="api-url">https://stream.wikimedia.org/v2/stream/recentchange</p>
         <div id="test-banner" class="test-banner" role="status" hidden>SIMULATED COUNTS / TEST ENDS AUTOMATICALLY</div>
         <div class="channels">
-          <article class="channel human"><div class="channel-name"><h3>HUMAN</h3><span>A / AMBER</span></div><strong id="human-count" class="count">?</strong><div class="meter"><div id="human-glow" class="level"></div></div><span class="metric-label" id="window-label">EDITS / LAST 5 SECONDS</span><a id="human-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
-          <article class="channel bot"><div class="channel-name"><h3>BOT</h3><span>B / VIOLET</span></div><strong id="bot-count" class="count">?</strong><div class="meter"><div id="bot-glow" class="level"></div></div><span class="metric-label">EDITS / LAST 5 SECONDS</span><a id="bot-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
+          <article class="channel human"><div class="channel-name"><h3>HUMAN</h3><span>A / AMBER</span></div><strong id="human-count" class="count">?</strong><div class="meter"><div id="human-glow" class="level"></div></div><span class="metric-label" id="window-label">EDITS RECEIVED / LAST 5 SECONDS</span><a id="human-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
+          <article class="channel bot"><div class="channel-name"><h3>BOT</h3><span>B / VIOLET</span></div><strong id="bot-count" class="count">?</strong><div class="meter"><div id="bot-glow" class="level"></div></div><span class="metric-label">EDITS RECEIVED / LAST 5 SECONDS</span><a id="bot-latest" class="article-link" target="_blank" rel="noopener noreferrer">Waiting for an edit</a></article>
         </div>
         <div class="connection-strip"><span>STREAM <strong id="stream-detail">Checking</strong></span><span>LAST SIGNAL <strong id="feed-time">?</strong></span><span>HTTP <strong id="http-status">?</strong></span></div>
       </section>
@@ -57,6 +57,8 @@
             <div><dt>Stream reconnects</dt><dd id="reconnect-count">?</dd></div>
             <div><dt>Events received</dt><dd id="events-seen">?</dd></div>
             <div><dt>Qualifying edits</dt><dd id="qualified-count">?</dd></div>
+            <div><dt>Source event age</dt><dd id="source-age">?</dd></div>
+            <div><dt>Old edits discarded</dt><dd id="stale-edits">?</dd></div>
             <div><dt>Parse / size errors</dt><dd id="parse-errors">?</dd></div>
             <div><dt>Current lamp level</dt><dd id="lamp-brightness">?</dd></div>
             <div><dt>LED driver</dt><dd id="led-driver">?</dd></div>

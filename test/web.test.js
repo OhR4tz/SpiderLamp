@@ -44,7 +44,7 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
     serverTimeMs: 1_000_000, feed: { connected: false, stale: true, lastEventAtMs: null,
       endpoint: 'https://stream.wikimedia.org/v2/stream/recentchange', status: 'reconnecting',
       httpStatus: 503, reconnects: 2, eventsReceived: 1030, qualifyingEvents: 71,
-      parseErrors: 0, lastSignalAgeMs: null, lastError: 'Stream HTTP response rejected' },
+      parseErrors: 0, sourceAgeMs: 800, staleEdits: 3, lastSignalAgeMs: null, lastError: 'Stream HTTP response rejected' },
     activity: { human: 2, bot: 1 }, latest: { human: { title: '日本語'.repeat(14), url: '', timestampMs: 999_000 }, bot: null },
     command: { id: 'abcdefab-1234-1234-1234-123456789abc', mode: 'wikipedia', colorA: '#FF9A24', colorB: '#9B59FF', brightness: 0.12 },
     testing: { active: false },
@@ -74,6 +74,8 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   assert.equal(element('http-status').textContent, 503);
   assert.equal(element('wifi-name').textContent, 'test-network');
   assert.equal(element('events-seen').textContent, 1030);
+  assert.equal(element('source-age').textContent, '0.8s');
+  assert.equal(element('stale-edits').textContent, 3);
   assert.equal(element('led-driver').textContent, 'SPI / DMA');
   assert.equal(element('led-output').textContent, 'Ready');
   assert.equal(element('led-frames').textContent, '122 / 122');
@@ -205,6 +207,22 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   await new Promise(setImmediate);
   assert.equal(element('feed-status').lastChild.textContent, 'Feed quiet / stale');
   assert.equal(element('feed-time').textContent, '47s ago');
+  state.feed.status = 'catching-up';
+  state.feed.sourceAgeMs = 18000;
+  state.feed.staleEdits = 64;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('feed-status').lastChild.textContent, 'Stream behind / catching up');
+  assert.equal(element('source-age').textContent, '18.0s');
+  assert.equal(element('stale-edits').textContent, 64);
+  state.feed.status = 'delayed';
+  state.feed.stale = false;
+  state.feed.sourceAgeMs = 8000;
+  intervalFn();
+  await new Promise(setImmediate);
+  assert.equal(element('feed-status').lastChild.textContent, 'Stream delayed');
+  assert.match(element('feed-status').className, /warn/);
+  assert.equal(element('source-age').textContent, '8.0s');
 
   // A failed controller poll must clear previous live data and diagnostics.
   unreachable = true;
@@ -216,4 +234,5 @@ test('local dashboard reads public state and sends unlocked writes and tracks la
   assert.equal(element('wifi-name').textContent, '—');
   assert.equal(element('led-output').textContent, '—');
   assert.equal(element('led-errors').textContent, '—');
+  assert.equal(element('source-age').textContent, '—');
 });

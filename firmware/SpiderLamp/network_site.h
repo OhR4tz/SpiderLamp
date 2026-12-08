@@ -65,6 +65,8 @@ void handleState() {
   doc["schemaVersion"] = 1;
   doc["serverTimeMs"] = wallTimeMs();
   doc["windowMs"] = kWindowMs;
+  doc["windowBasis"] = "arrival";
+  doc["feed"]["maxSourceAgeMs"] = kMaxSourceAgeMs;
   doc["feed"]["connected"] = state.streamConnected && freshSnapshot;
   doc["feed"]["stale"] = !feedLive;
   doc["feed"]["endpoint"] = "https://stream.wikimedia.org/v2/stream/recentchange";
@@ -75,6 +77,11 @@ void handleState() {
   doc["feed"]["eventsReceived"] = state.eventsReceived;
   doc["feed"]["qualifyingEvents"] = state.qualifyingEvents;
   doc["feed"]["parseErrors"] = state.parseErrors;
+  doc["feed"]["staleEdits"] = state.staleEdits;
+  uint64_t wallNow = wallTimeMs();
+  if (state.newestSourceTimeMs && wallNow)
+    doc["feed"]["sourceAgeMs"] = wallNow > state.newestSourceTimeMs ? wallNow - state.newestSourceTimeMs : 0;
+  else doc["feed"]["sourceAgeMs"] = nullptr;
   doc["feed"]["lastError"] = state.lastError;
   if (state.lastByteAt) doc["feed"]["lastSignalAgeMs"] = now - state.lastByteAt;
   else doc["feed"]["lastSignalAgeMs"] = nullptr;
@@ -262,6 +269,12 @@ void consumeEvent(const char *json, PollData &state) {
     return;
   }
   ++state.eventsReceived;
+  uint64_t wallNow = wallTimeMs();
+  if (doc["timestamp"].is<uint32_t>()) {
+    uint64_t sourceTime = uint64_t(doc["timestamp"].as<uint32_t>()) * 1000;
+    if (sourceTime <= wallNow + 1000 && sourceTime > state.newestSourceTimeMs)
+      state.newestSourceTimeMs = sourceTime;
+  }
   const char *host = doc["server_name"].as<const char *>();
   const char *domain = doc["meta"]["domain"].as<const char *>();
   JsonVariant ns = doc["namespace"];
@@ -274,13 +287,15 @@ void consumeEvent(const char *json, PollData &state) {
   if (!timestamp.is<uint32_t>()) return;
   uint32_t seconds = timestamp.as<uint32_t>();
   int64_t age = int64_t(time(nullptr)) - seconds;
-  if (age < -1 || age >= 5) return;
+  if (age < -1 || age >= int64_t(kMaxSourceAgeMs / 1000)) { ++state.staleEdits; return; }
   const char *title = doc["title"].as<const char *>();
   if (!title || !title[0]) return;
   if (!newEventId(doc["meta"]["id"].as<const char *>())) return;
   uint8_t kind = bot.is<bool>() && bot.as<bool>() ? 1 : 0;
   uint32_t now = millis();
-  addCount(kind, now - (age > 0 ? uint32_t(age) * 1000 : 0));
+  // Count fresh arrivals over five seconds; transport latency is not the window.
+  // Preserve the original event timestamp for the displayed article.
+  addCount(kind, now);
   ++state.qualifyingEvents;
   const char *uri = doc["meta"]["uri"].as<const char *>();
   char *destTitle = kind ? state.botTitle : state.humanTitle;
@@ -376,8 +391,9 @@ void networkTask(void *) {
   stream.setTimeout(2000);
   stream.setHandshakeTimeout(8);
   bool sseOpen = false, eventOverflow = false;
-  uint32_t lastByte = 0, nextSseAttempt = 0;
+  uint32_t lastByte = 0, nextSseAttempt = 0, behindSince = 0;
   static char line[kMaxEvent], event[kMaxEvent];
+  static uint8_t incoming[2048];
   size_t lineUsed = 0, eventUsed = 0;
   PollData state;
   for (;;) {
@@ -429,6 +445,8 @@ void networkTask(void *) {
         }
         if (sseOpen) {
           lastByte = millis(); lineUsed = eventUsed = 0; eventOverflow = false;
+          state.newestSourceTimeMs = 0;
+          behindSince = 0;
           Serial.println("Wikimedia stream connected");
         } else {
           stream.stop(); nextSseAttempt = millis() + kReconnectMs;
@@ -437,37 +455,60 @@ void networkTask(void *) {
         }
       }
       if (sseOpen) {
-        uint16_t processed = 0;
-        while (stream.available() && processed++ < 2048) {
-          char c = char(stream.read()); lastByte = millis();
-          if (c == '\r') continue;
-          if (c != '\n') {
-            if (lineUsed + 1 < sizeof(line)) line[lineUsed++] = c;
-            else eventOverflow = true;
-            continue;
-          }
-          line[lineUsed] = 0;
-          if (lineUsed && (line[0] == ':' || !strncmp(line, "data:", 5)))
-            state.lastEventAt = wallTimeMs();
-          if (!lineUsed) {
-            if (!eventOverflow && eventUsed) {
-              event[eventUsed] = 0;
-              consumeEvent(event, state);
+        // Drain TLS in blocks rather than doing an available/read pair for
+        // every byte. Bound each pass so HTTP and the network idle task run.
+        size_t processed = 0;
+        uint32_t drainStarted = millis();
+        while (processed < 16384 && millis() - drainStarted < 15) {
+          int available = stream.available();
+          if (available <= 0) break;
+          size_t wanted = min(size_t(available), sizeof(incoming));
+          int received = stream.read(incoming, wanted);
+          if (received <= 0) break;
+          lastByte = millis();
+          processed += size_t(received);
+          for (int byte = 0; byte < received; ++byte) {
+            char c = char(incoming[byte]);
+            if (c == '\r') continue;
+            if (c != '\n') {
+              if (lineUsed + 1 < sizeof(line)) line[lineUsed++] = c;
+              else eventOverflow = true;
+              continue;
             }
-            if (eventOverflow) ++state.parseErrors;
-            eventUsed = 0; eventOverflow = false;
-          } else if (!eventOverflow && !strncmp(line, "data:", 5)) {
-            const char *part = line + 5;
-            if (*part == ' ') ++part;
-            size_t n = strlen(part);
-            if (eventUsed + n + 1 < sizeof(event)) {
-              memcpy(event + eventUsed, part, n); eventUsed += n;
-              event[eventUsed++] = '\n';
-            } else eventOverflow = true;
+            line[lineUsed] = 0;
+            if (lineUsed && (line[0] == ':' || !strncmp(line, "data:", 5)))
+              state.lastEventAt = wallTimeMs();
+            if (!lineUsed) {
+              if (!eventOverflow && eventUsed) {
+                event[eventUsed] = 0;
+                consumeEvent(event, state);
+              }
+              if (eventOverflow) ++state.parseErrors;
+              eventUsed = 0; eventOverflow = false;
+            } else if (!eventOverflow && !strncmp(line, "data:", 5)) {
+              const char *part = line + 5;
+              if (*part == ' ') ++part;
+              size_t n = strlen(part);
+              if (eventUsed + n + 1 < sizeof(event)) {
+                memcpy(event + eventUsed, part, n); eventUsed += n;
+                event[eventUsed++] = '\n';
+              } else eventOverflow = true;
+            }
+            lineUsed = 0;
           }
-          lineUsed = 0;
         }
-        if (!stream.connected() || millis() - lastByte > kStreamIdleMs) {
+        uint64_t sourceNow = wallTimeMs();
+        bool tooFarBehind = state.newestSourceTimeMs && sourceNow &&
+            sourceNow >= state.newestSourceTimeMs + kMaxSourceAgeMs;
+        if (tooFarBehind) {
+          if (!behindSince) behindSince = millis();
+        } else behindSince = 0;
+        if (behindSince && millis() - behindSince >= 10000) {
+          strlcpy(state.lastError, "Source events too old; reconnecting", sizeof(state.lastError));
+          stream.stop(); sseOpen = false; nextSseAttempt = millis() + kReconnectMs;
+          behindSince = 0;
+          Serial.println("Wikimedia stream lagged; reconnecting for fresh events");
+        } else if (!stream.connected() || millis() - lastByte > kStreamIdleMs) {
           strlcpy(state.lastError, stream.connected() ? "No stream data within timeout" : "Stream closed; reconnecting", sizeof(state.lastError));
           stream.stop(); sseOpen = false; nextSseAttempt = millis() + kReconnectMs;
           Serial.println("Wikimedia stream ended; reconnecting");
@@ -481,10 +522,15 @@ void networkTask(void *) {
       state.clockSynchronized = clockReady();
       state.streamConnected = wifi && sseOpen;
       state.lastByteAt = lastByte;
+      uint64_t wallNow = wallTimeMs();
+      bool sourceFresh = state.newestSourceTimeMs && wallNow &&
+          state.newestSourceTimeMs <= wallNow + 1000 &&
+          wallNow < state.newestSourceTimeMs + kMaxSourceAgeMs;
+      bool sourceDelayed = sourceFresh && wallNow >= state.newestSourceTimeMs + 5000;
       const char *status = !wifi ? "wifi-offline" : !state.clockSynchronized ? "waiting-for-time" :
-          sseOpen ? (now - lastByte < kStreamIdleMs ? "live" : "stale") : "reconnecting";
+          sseOpen ? (now - lastByte >= kStreamIdleMs ? "stale" : !sourceFresh ? "catching-up" : sourceDelayed ? "delayed" : "live") : "reconnecting";
       strlcpy(state.status, status, sizeof(state.status));
-      publishFeed(state, wifi && sseOpen && now - lastByte < kStreamIdleMs);
+      publishFeed(state, wifi && sseOpen && now - lastByte < kStreamIdleMs && sourceFresh);
     }
     if (now - lastLog >= 10000) {
       lastLog = now;
