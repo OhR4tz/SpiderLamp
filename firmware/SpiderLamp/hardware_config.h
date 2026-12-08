@@ -1,5 +1,12 @@
 #pragma once
 
+// Opt-in test build: no Wi-Fi, web server, NTP, or Wikimedia tasks.
+// Normal uploads leave this undefined (or zero).
+#ifndef SPIDERLAMP_OFFLINE_DIAGNOSTIC
+#define SPIDERLAMP_OFFLINE_DIAGNOSTIC 0
+#endif
+constexpr bool kOfflineDiagnostic = SPIDERLAMP_OFFLINE_DIAGNOSTIC != 0;
+
 // Data: controller -> sacrificial DIN -> sacrificial DOUT -> first DIN -> second DIN.
 // Power and ground remain parallel. Second DOUT is left disconnected.
 // Each output has one dark sacrificial pixel, then 134 lamp pixels / 67 mirrored positions.

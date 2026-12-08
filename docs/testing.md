@@ -14,6 +14,12 @@ This validates that the generated page is self-contained, JavaScript references 
 
 ## First lamp check
 
+### Optional offline flicker comparison
+
+The opt-in build flag `SPIDERLAMP_OFFLINE_DIAGNOSTIC=1` starts Broken Signal with the saved brightness, disables Wi-Fi, and does not start the web, Wikimedia, or time-sync tasks. The button still selects standalone effects and adjusts brightness; its cycle skips Wikipedia in this build. The onboard NeoPixel and both leading sacrificial pixels remain off. Serial at 115200 prints the diagnostic configuration and a five-second uptime heartbeat. A missing website is expected.
+
+Build with Arduino CLI using `--build-property compiler.cpp.extra_flags=-DSPIDERLAMP_OFFLINE_DIAGNOSTIC=1 --build-path build/offline-diagnostic`, then upload that directory. For the normal firmware, omit the flag and use `build/arduino`. Keep the wiring, power source, effect, and brightness the same when comparing; run long enough to exceed the previously observed 30-second clean interval. This comparison separates networking-related effects from faults that also occur offline; it does not by itself establish a particular hardware or driver cause. No visual result is claimed until the lamps are observed.
+
 After upload, watch Serial at 115200 and confirm Wi‑Fi profile attempts, an IP, and eventual Wikimedia stream status. Identify the strips first: strip A should be red and strip B blue, then each should show a moving pixel in its configured direction. Select Live Wiki in the local page and confirm the two activity counts and latest titles update independently.
 
 For hardware validation after the wiring is repaired, confirm that all 134 pixels in each lamp are addressed after a dark sacrificial pixel (135 per output) and both 67-pixel sides match physically. The data path must be controller -> sacrificial DIN -> sacrificial DOUT -> first DIN -> first DOUT -> second DIN; the final DOUT stays disconnected. Power and ground stay parallel. If the second side runs backward physically, change `kReverseSecondStrip` rather than joining outputs together.

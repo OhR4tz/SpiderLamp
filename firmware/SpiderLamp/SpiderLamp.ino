@@ -245,7 +245,7 @@ void handleButton(uint32_t now) {
     case Mode::CenterBloom: next = Mode::BrokenSignal; break;
     case Mode::BrokenSignal: next = Mode::WarehouseSparks; break;
     case Mode::WarehouseSparks: next = Mode::Fade; break;
-    case Mode::Fade: next = Mode::Wikipedia; break;
+    case Mode::Fade: next = kOfflineDiagnostic ? Mode::ColorStack : Mode::Wikipedia; break;
     default: break;  // Identify returns to the live feed.
   }
   enterMode(next, now);
@@ -597,11 +597,17 @@ void setup() {
   stripA.show(); stripB.show();
   prefs.begin("spiderlamp", false);
   restoreSelection();
-  enterMode(Mode::Wikipedia, millis());
+  enterMode(kOfflineDiagnostic ? Mode::BrokenSignal : Mode::Wikipedia, millis());
   mailboxMutex = xSemaphoreCreateMutex();
   selectionMutex = xSemaphoreCreateMutex();
   wifiReady = xSemaphoreCreateBinary();
   publishSelection();
+  if (kOfflineDiagnostic) {
+    WiFi.mode(WIFI_OFF);
+    Serial.printf("OFFLINE DIAGNOSTIC: Wi-Fi off; no web or stream tasks; mode %s; brightness %u%%\n",
+                  modeName(activeMode), unsigned(lroundf(brightness * 100)));
+    return;
+  }
   configureSite();
   if (xTaskCreatePinnedToCore(networkTask, "wiki-stream", 20480, nullptr, 1, nullptr, 0) != pdPASS)
     Serial.println("Could not start Wikimedia stream task");
@@ -616,6 +622,15 @@ void loop() {
   float dt = constrain((now - lastFrame) * 0.001f, 0.001f, 0.2f);
   lastFrame = now;
   handleButton(now);
+  if (kOfflineDiagnostic) {
+    static uint32_t lastReport = 0;
+    if (now - lastReport >= 5000) {
+      lastReport = now;
+      Serial.printf("OFFLINE uptime %lu ms; mode %s; brightness %u%%\n",
+                    static_cast<unsigned long>(now), modeName(activeMode),
+                    unsigned(lroundf(brightness * 100)));
+    }
+  }
   static PollData data;  // A busy mailbox must not blank one animation frame.
   TestState test;
   if (xSemaphoreTake(mailboxMutex, 0) == pdTRUE) {
