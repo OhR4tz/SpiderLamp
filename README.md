@@ -46,6 +46,8 @@ Use the existing Mean Well LRS-100-5 supply for both lamps, with a common ground
 
 ## Local development checks
 
+For controls at **http://localhost:4173**, run `npm start` from this folder while the computer and Feather are on the same Wi-Fi. This optional loopback-only server serves Pulse and forwards its API requests to `http://spiderlamp.local`; the Feather still consumes Wikipedia and animates independently. To use the Feather's IP instead, run `npm start -- http://10.0.0.129` with its current address. Ctrl+C stops the local server. The page remains directly available on the Feather without this process.
+
 Node is only needed for optional dashboard checks, or regenerating the embedded page (`npm run embed:web`); `web_assets.h` is committed for Arduino IDE-only uploads. With Node 24 or newer, run:
 
 ```text

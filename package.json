@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
+    "start": "node tools/local-control.mjs",
     "test": "node --test --test-isolation=none",
     "embed:web": "node tools/embed-web.mjs"
   }
